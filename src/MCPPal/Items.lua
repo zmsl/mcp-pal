@@ -63,7 +63,10 @@ function Items.Refresh()
     local raw = GetInventoryItemID("player", 16)
     local main = plain(raw)
     st.boss = Items.BossFight()
-    if raw ~= nil and main == nil then return end -- secret read: leave onSwapIn, use flags and back alone
+    if raw ~= nil and main == nil then -- secret read: leave onSwapIn, use flags and back alone; charges unknown
+        st.charges = nil
+        return
+    end
     local on = main == id
     if on and not st.onSwapIn then
         st.usedSinceEquip, st.usedAt = false, nil

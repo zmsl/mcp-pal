@@ -95,4 +95,14 @@ describe("Refresh", function()
         assert.equal(5, ns.state.usedAt)
         assert.is_true(ns.state.usedSinceEquip)
     end)
+    it("a secret main hand makes charges unknown but keeps usedAt", function()
+        G.inv[16], G.invTooltip[16] = 9449, { "3 Charges" }
+        I.Refresh()
+        ns.state.usedAt = 5
+        G.inv[16] = SECRET
+        I.Refresh()
+        assert.is_true(ns.state.onSwapIn)
+        assert.is_nil(ns.state.charges)
+        assert.equal(5, ns.state.usedAt)
+    end)
 end)
