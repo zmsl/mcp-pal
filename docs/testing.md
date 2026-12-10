@@ -1,0 +1,29 @@
+# In-game checklist
+
+Run with restrictions forced (the addon-restriction CVars on), on a character with a Manual Crowd Pummeler and a 9-60 Battery Pack.
+
+## Buttons
+- [ ] Swap, Use and Battery: each by mouse and by `/click MCPPalSwap`, `/click MCPPalUse`, `/click MCPPalBattery`, out of combat and in combat.
+- [ ] Two `/click MCPPalSwap` presses go to the Pummeler and back.
+
+## Swap
+- [ ] Log in with the Pummeler equipped and Default weapon empty: Swap says why it cannot go back. Then set a Default weapon and swap back.
+- [ ] Swap with an off hand equipped, and with a two-hander: the off hand returns only when there was one.
+- [ ] Change the swap-in item in combat: it saves at once and applies after combat.
+- [ ] Swap tooltip wording while the Pummeler is equipped.
+
+## Use
+- [ ] The 30-second countdown starts on click and survives `/reload` mid-countdown.
+- [ ] Use that fails (cooldown or GCD): the countdown does not start (or restarts correctly).
+- [ ] Charge pips and the pips/outline look.
+
+## Border
+- [ ] Electric border on the next button needed; animated border off stops the animation.
+- [ ] Boss only on and off, in a boss fight and outside one.
+
+## Frame and settings
+- [ ] Each of the five icon styles.
+- [ ] Lock, unlock and drag, scale, reset.
+- [ ] Combat starts mid-drag while unlocked: the frame stops moving (StopMovingOrSizing), no error.
+- [ ] Settings labels do not clip (panel at default and wide sizes).
+- [ ] Lock, scale and reset changed in combat apply after combat.

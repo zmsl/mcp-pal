@@ -1,0 +1,25 @@
+package-as: MCPPal
+
+# The addon lives in src/; move it to the zip root (src/MCPPal replaces the package folder itself).
+move-folders:
+    MCPPal/src/MCPPal: MCPPal
+
+# The packager uploads nothing (release.yml passes -d; publish.yml uploads with the release body as the changelog).
+# manual-changelog stays so the packager does not generate a CHANGELOG.md into the shipped folder.
+manual-changelog:
+    filename: CHANGELOG.md
+    markup-type: markdown
+
+ignore:
+    - README.md
+    - CHANGELOG.md
+    - docs
+    - art
+    - tests
+    - tools
+    - scripts
+    - .superpowers
+    - .github
+    - .busted
+    - .luacheckrc
+    - Makefile

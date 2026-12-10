@@ -1,0 +1,84 @@
+# Uploads a release to CurseForge when the owner publishes its draft on GitHub: the release's MCPPal-*.zip asset, the
+# release body as the markdown changelog, the tag as the display name, and a pre-release as a beta file; then Discord
+# (only when DISCORD_WEBHOOK is set) and, for a final release, the notes into CHANGELOG.md on main.
+# Only `published` fires it: saving an edit, unpublishing or deleting does not.
+name: publish
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  curseforge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4 # the tag's tools/cf_upload.py
+      - name: Download the zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release download "$TAG" --pattern 'MCPPal-*.zip' --dir dist
+          zips=(dist/MCPPal-*.zip)
+          [ ${#zips[@]} -eq 1 ] && [ -s "${zips[0]}" ] || { echo "expected one MCPPal-*.zip asset on $TAG: ${zips[*]}"; exit 1; }
+      - name: Upload to CurseForge
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          CF_PROJECT_ID: ${{ vars.CF_PROJECT_ID }}
+        run: python3 tools/cf_upload.py "$GITHUB_EVENT_PATH" dist/MCPPal-*.zip
+
+  # Its own job, so a re-run reposts without touching CurseForge, and a CurseForge failure does not hold the post back.
+  discord:
+    needs: curseforge
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post the notes to Discord
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          TAG: ${{ github.event.release.tag_name }}
+          URL: ${{ github.event.release.html_url }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK" ]; then
+            echo "::notice::DISCORD_WEBHOOK is not set; nothing posted to Discord"
+            exit 0
+          fi
+          # Discord caps a message at 2000 characters
+          jq -r '.release.body // ""' "$GITHUB_EVENT_PATH" | head -c 1500 > body.md
+          jq -n --rawfile b body.md --arg t "$TAG" --arg u "$URL" '{content: ("**MCP Pal " + $t + "**\n" + $b + "\n" + $u)}' |
+            curl -sf -H 'Content-Type: application/json' -d @- "$DISCORD_WEBHOOK"
+
+  # A final release's notes become its CHANGELOG.md section on main, under Unreleased.
+  changelog:
+    needs: curseforge
+    if: ${{ !github.event.release.prerelease && !contains(github.event.release.tag_name, '-') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the push to main
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0 # the push retry rebases onto a newer main
+          persist-credentials: true # this job pushes; it runs no third-party code
+      - name: Write the release into CHANGELOG.md
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          jq -r '.release.body // ""' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/body.md"
+          if grep -q "^## $TAG\$" CHANGELOG.md; then echo "CHANGELOG.md already has $TAG"; exit 0; fi
+          python3 - "$TAG" "$RUNNER_TEMP/body.md" <<'PY'
+          import sys
+          tag, body = sys.argv[1], open(sys.argv[2]).read().strip()
+          text = open("CHANGELOG.md").read()
+          marker = "## Unreleased\n"
+          i = text.index(marker) + len(marker)
+          open("CHANGELOG.md", "w").write(text[:i] + "\n## " + tag + "\n\n" + body + "\n" + text[i:])
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "docs(changelog): $TAG released [skip ci]" -- CHANGELOG.md
+          git push origin HEAD:main || { git pull --rebase origin main && git push origin HEAD:main; }
