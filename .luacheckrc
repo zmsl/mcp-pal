@@ -7,7 +7,7 @@ globals = { "MCPPalDB", "SLASH_MCPPAL1", "SlashCmdList" }
 
 read_globals = {
     "CreateFrame", "InCombatLockdown", "DEFAULT_CHAT_FRAME", "issecretvalue", "GetInventoryItemID", "GetInventoryItemTexture", "C_TooltipInfo", "C_Container", "C_Item",
-    "C_InstanceEncounter",
+    "C_InstanceEncounter", "GetTime", "SecureHandlerWrapScript",
 }
 
 files["tests/"] = {
@@ -15,6 +15,6 @@ files["tests/"] = {
     -- the stub defines and mutates the game globals
     globals = {
         "SECRET", "InCombatLockdown", "CreateFrame", "DEFAULT_CHAT_FRAME", "issecretvalue", "StubGame",
-        "GetInventoryItemID", "GetInventoryItemTexture", "C_TooltipInfo", "C_Container", "C_Item", "C_InstanceEncounter",
+        "GetInventoryItemID", "GetInventoryItemTexture", "C_TooltipInfo", "C_Container", "C_Item", "C_InstanceEncounter", "GetTime", "SecureHandlerWrapScript",
     },
 }

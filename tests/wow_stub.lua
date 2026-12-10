@@ -14,11 +14,24 @@ function Frame:Fire(event, ...)
     if self.events[event] and self.scripts.OnEvent then self.scripts.OnEvent(self, event, ...) end
 end
 
-function CreateFrame(kind, name)
-    local f = setmetatable({ kind = kind, name = name, events = {}, scripts = {} }, Frame)
+function Frame:SetAttribute(k, v) self.attrs[k] = v end
+function Frame:GetAttribute(k) return self.attrs[k] end
+function Frame:RegisterForClicks(...) self.clicks = { ... } end
+function Frame:HookScript(name, fn) self.hooks[name] = fn end
+
+function CreateFrame(kind, name, parent, template)
+    local f = setmetatable({ kind = kind, name = name, parent = parent, template = template,
+        events = {}, scripts = {}, attrs = {}, hooks = {} }, Frame)
     StubGame.frames[#StubGame.frames + 1] = f
+    if name then _G[name] = f end
     return f
 end
+
+StubGame.wraps = {}
+function SecureHandlerWrapScript(frame, script, header, snippet)
+    StubGame.wraps[#StubGame.wraps + 1] = { frame = frame, script = script, header = header, snippet = snippet }
+end
+function GetTime() return StubGame.now or 0 end
 
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, msg) StubGame.chat[#StubGame.chat + 1] = msg end }
 
@@ -27,6 +40,7 @@ DEFAULT_CHAT_FRAME = { AddMessage = function(_, msg) StubGame.chat[#StubGame.cha
 StubGame.inv, StubGame.invTooltip, StubGame.invTexture = {}, {}, {}
 StubGame.bags, StubGame.bagTooltip, StubGame.counts, StubGame.itemInfo = {}, {}, {}, {}
 StubGame.encounter = false
+StubGame.itemNames = {}
 
 local function tip(lines)
     if lines == SECRET or lines == nil then return lines end
@@ -51,6 +65,7 @@ C_Container = {
 }
 C_Item = {
     GetItemCount = function(id) return StubGame.counts[id] or 0 end,
+    GetItemNameByID = function(id) return StubGame.itemNames[id] end,
     GetItemInfoInstant = function(id)
         local i = StubGame.itemInfo[id]
         if i then return id, nil, nil, nil, i.icon, i.classID, i.subClassID end
