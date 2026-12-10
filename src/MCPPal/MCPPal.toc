@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: MCP Pal
+## Notes: One-click helper for the Manual Crowd Pummeler: use it, swap it in and back out.
+## Author: zmsl
+## Version: @project-version@
+## SavedVariablesPerCharacter: MCPPalDB
+
+Core.lua
+Logic.lua

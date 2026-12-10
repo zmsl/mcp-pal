@@ -1,0 +1,88 @@
+dofile("tests/wow_stub.lua")
+local ns = {}
+loadfile("src/MCPPal/Core.lua")("MCPPal", ns)
+local hub = StubGame.frames[#StubGame.frames]
+
+describe("LoadDB", function()
+    it("fills defaults from nil", function()
+        local db = ns.LoadDB(nil)
+        assert.equal("engraved", db.style)
+        assert.equal(9449, db.swapItem)
+        assert.is_nil(db.defaultItem)
+        assert.same({ "CENTER", "CENTER", 0, -180 }, db.point)
+        assert.is_true(db.bossOnly)
+    end)
+    it("repairs bad values and keeps unknown keys", function()
+        local db = ns.LoadDB({ style = "neon", scale = 9, swapItem = "x", defaultItem = -3, extra = 1 })
+        assert.equal("engraved", db.style)
+        assert.equal(2, db.scale)
+        assert.equal(9449, db.swapItem)
+        assert.is_nil(db.defaultItem)
+        assert.equal(1, db.extra)
+        assert.equal(0.5, ns.LoadDB({ scale = 0.1 }).scale)
+    end)
+    it("returns the saved table itself", function()
+        local saved = { style = "badge" }
+        assert.equal(saved, ns.LoadDB(saved))
+    end)
+end)
+
+describe("ADDON_LOADED", function()
+    it("loads MCPPalDB for this addon only", function()
+        hub:Fire("ADDON_LOADED", "Other")
+        assert.is_nil(ns.db)
+        hub:Fire("ADDON_LOADED", "MCPPal")
+        assert.equal(MCPPalDB, ns.db)
+        assert.equal("engraved", ns.db.style)
+    end)
+end)
+
+describe("ns.On", function()
+    it("allows several handlers per event", function()
+        local n = 0
+        ns.On("FOO", function() n = n + 1 end)
+        ns.On("FOO", function() n = n + 10 end)
+        hub:Fire("FOO")
+        assert.equal(11, n)
+    end)
+end)
+
+describe("RunOutOfCombat", function()
+    after_each(function() StubGame.inCombat = false end)
+    it("runs now out of combat", function()
+        local n = 0
+        ns.RunOutOfCombat("a", function() n = n + 1 end)
+        assert.equal(1, n)
+    end)
+    it("queues in combat and runs once after", function()
+        local n = 0
+        StubGame.inCombat = true
+        ns.RunOutOfCombat("a", function() n = n + 1 end)
+        assert.equal(0, n)
+        StubGame.inCombat = false
+        hub:Fire("PLAYER_REGEN_ENABLED")
+        assert.equal(1, n)
+        hub:Fire("PLAYER_REGEN_ENABLED")
+        assert.equal(1, n)
+    end)
+    it("last call under a key wins", function()
+        local got = {}
+        StubGame.inCombat = true
+        ns.RunOutOfCombat("k", function() got[#got + 1] = "first" end)
+        ns.RunOutOfCombat("k", function() got[#got + 1] = "last" end)
+        StubGame.inCombat = false
+        hub:Fire("PLAYER_REGEN_ENABLED")
+        assert.same({ "last" }, got)
+    end)
+end)
+
+describe("Print and state", function()
+    it("prefixes chat lines", function()
+        ns.Print("hi")
+        assert.equal("|cffe0b44cMCP Pal:|r hi", StubGame.chat[#StubGame.chat])
+    end)
+    it("starts with idle state", function()
+        assert.is_false(ns.state.onSwapIn)
+        assert.same({}, ns.state.back)
+    end)
+end)

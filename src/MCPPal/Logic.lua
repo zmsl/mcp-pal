@@ -1,0 +1,51 @@
+-- Pure rules: no game calls, nothing secret reaches here (callers check issecretvalue first).
+local _, ns = ...
+
+local Logic = {}
+ns.Logic = Logic
+
+local PUMMELER = 9449
+local COUNTDOWN = 30
+local SHAPES = { [0] = "axe", [1] = "axe", [4] = "mace", [5] = "mace", [6] = "polearm", [7] = "sword", [8] = "sword",
+    [10] = "staff", [13] = "fist", [15] = "dagger" }
+
+function Logic.parseCharges(lines)
+    for _, line in ipairs(lines) do
+        local n = line:match("^(%d+) Charges?")
+        if n then return tonumber(n) end
+        if line == "No charges" then return 0 end
+    end
+    return nil
+end
+
+function Logic.weaponShape(itemID, classID, subclassID)
+    if itemID == PUMMELER then return "mcp" end
+    if classID == 2 then return SHAPES[subclassID] end
+    return nil
+end
+
+function Logic.equipMacro(itemID) return "/equip item:" .. itemID end
+
+function Logic.backMacro(mainID, offID)
+    if not mainID then return nil end
+    local m = Logic.equipMacro(mainID)
+    if offID then m = m .. "\n/equipslot 17 item:" .. offID end
+    return m
+end
+
+function Logic.countdownLeft(usedAt, now)
+    if not usedAt then return 0 end
+    return math.max(0, usedAt + COUNTDOWN - now)
+end
+
+function Logic.startsCountdown(onSwapIn, charges)
+    return onSwapIn and (charges == nil or charges > 0)
+end
+
+function Logic.borders(s)
+    local allowed = not s.bossOnly or s.boss == true
+    local has = s.charges == nil or s.charges > 0
+    local useGlow = allowed and s.onSwapIn and not s.usedSinceEquip and has
+    local swapGlow = allowed and ((not s.onSwapIn and has) or (s.onSwapIn and s.usedSinceEquip and s.left <= 0))
+    return useGlow and true or false, swapGlow and true or false
+end

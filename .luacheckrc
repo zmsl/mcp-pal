@@ -1,0 +1,16 @@
+std = "lua51"
+max_line_length = 120
+codes = true
+exclude_files = { ".lua/", ".release/", ".superpowers/" }
+
+globals = { "MCPPalDB", "SLASH_MCPPAL1", "SlashCmdList" }
+
+read_globals = {
+    "CreateFrame", "InCombatLockdown", "DEFAULT_CHAT_FRAME", "issecretvalue",
+}
+
+files["tests/"] = {
+    std = "+busted",
+    -- the stub defines and mutates the game globals
+    globals = { "SECRET", "InCombatLockdown", "CreateFrame", "DEFAULT_CHAT_FRAME", "issecretvalue", "StubGame" },
+}
