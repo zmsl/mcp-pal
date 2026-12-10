@@ -1,8 +1,10 @@
+import io
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(__file__))
 import cf_upload  # noqa: E402
@@ -27,6 +29,20 @@ class ReleaseNotesFallback(unittest.TestCase):
             out = release_notes.fallback_notes("v0.1.0", run)
             self.assertIn("- a", out)
             self.assertIn("- b", out)
+
+
+class ApiFailureFallback(unittest.TestCase):
+    def test_api_error_falls_back_to_commit_subjects(self):
+        def boom(*_):
+            raise SystemExit("release_notes: API error 500")
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(release_notes, "call_api", boom), \
+                mock.patch.object(release_notes, "build_request", lambda ref: {}), \
+                mock.patch.object(release_notes, "fallback_notes", lambda ref: "## Changes\n\n- x\n"), \
+                mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "k"}), mock.patch("sys.stderr", new_callable=io.StringIO) as err:
+            out = os.path.join(d, "n.md")
+            release_notes.main(["release_notes.py", "v1", out])
+            self.assertEqual(open(out).read(), "## Changes\n\n- x\n")
+            self.assertIn("warning", err.getvalue())
 
 
 class CfUpload(unittest.TestCase):

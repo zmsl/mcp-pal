@@ -69,13 +69,14 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
         run: |
           jq -r '.release.body // ""' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/body.md"
-          if grep -q "^## $TAG\$" CHANGELOG.md; then echo "CHANGELOG.md already has $TAG"; exit 0; fi
+          if grep -qxF "## $TAG" CHANGELOG.md; then echo "CHANGELOG.md already has $TAG"; exit 0; fi
           python3 - "$TAG" "$RUNNER_TEMP/body.md" <<'PY'
           import sys
           tag, body = sys.argv[1], open(sys.argv[2]).read().strip()
-          text = open("CHANGELOG.md").read()
+          text = open("CHANGELOG.md").read().rstrip("\n") + "\n"
           marker = "## Unreleased\n"
-          i = text.index(marker) + len(marker)
+          # before the first release the file may hold only its title: insert under it
+          i = text.index(marker) + len(marker) if marker in text else text.index("\n") + 1
           open("CHANGELOG.md", "w").write(text[:i] + "\n## " + tag + "\n\n" + body + "\n" + text[i:])
           PY
           git config user.name "github-actions[bot]"

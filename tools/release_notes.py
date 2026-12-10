@@ -98,7 +98,14 @@ def main(argv):
     if len(argv) != 3:
         raise SystemExit(__doc__)
     key = os.environ.get("ANTHROPIC_API_KEY")
-    notes = call_api(build_request(argv[1]), key) if key else fallback_notes(argv[1])
+    notes = None
+    if key:
+        try:
+            notes = call_api(build_request(argv[1]), key)
+        except (Exception, SystemExit) as e: # any API failure still gives a release its commit-subject notes
+            print("release_notes: warning: %s; using the commit subjects" % (e or type(e).__name__), file=sys.stderr)
+    if notes is None:
+        notes = fallback_notes(argv[1])
     with open(argv[2], "w") as f:
         f.write(notes)
     return 0

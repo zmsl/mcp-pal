@@ -13,7 +13,8 @@ Run with restrictions forced (the addon-restriction CVars on), on a character wi
 - [ ] Swap tooltip wording while the Pummeler is equipped.
 
 ## Use
-- [ ] The 30-second countdown starts on click and survives `/reload` mid-countdown.
+- [ ] The 30-second countdown starts on click; a `/reload` mid-countdown clears it (by design).
+- [ ] In combat with restrictions forced: swap in, press Use: does the countdown start and the Swap button grey?
 - [ ] Use that fails (cooldown or GCD): the countdown does not start (or restarts correctly).
 - [ ] Charge pips and the pips/outline look.
 
