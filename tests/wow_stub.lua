@@ -57,7 +57,13 @@ function Frame.GetFrameLevel() return 1 end
 function Frame:StartMoving() self.moving = true end
 function Frame:StopMovingOrSizing() self.moving = false end
 function Frame:EnableMouse(v) self.mouse = v end
-function Frame:RegisterForDrag(b) self.drag = b end
+function Frame:RegisterForDrag(...)
+    -- the client rejects an explicit nil or any non-string ("Usage: self:RegisterForDrag(buttons)")
+    for i = 1, select("#", ...) do
+        if type((select(i, ...))) ~= "string" then error("Usage: self:RegisterForDrag(buttons)", 2) end
+    end
+    self.drag = ...
+end
 function Frame:GetScript(n) return self.scripts[n] end
 for _, n in ipairs({ "SetSize", "SetFrameLevel", "SetAllPoints", "SetMovable", "SetClampedToScreen", "ClearAllPoints",
     "SetFont", "SetJustifyH", "SetTextColor", "SetColorTexture", "SetBackdrop",

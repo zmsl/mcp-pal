@@ -212,11 +212,11 @@ local function applyLayout()
     f:ClearAllPoints()
     f:SetPoint(db.point[1], UIParent, db.point[2], db.point[3], db.point[4])
     f:EnableMouse(not db.locked)
-    f:RegisterForDrag(not db.locked and "LeftButton" or nil)
+    f:RegisterForDrag("LeftButton") -- the lock is EnableMouse; the client rejects RegisterForDrag(nil)
     P.outline:SetShown(not db.locked)
     P.tab:SetShown(not db.locked)
     P.tab:EnableMouse(not db.locked)
-    P.tab:RegisterForDrag(not db.locked and "LeftButton" or nil)
+    P.tab:RegisterForDrag("LeftButton")
 end
 
 function Frame.ApplyLayout()

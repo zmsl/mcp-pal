@@ -142,6 +142,8 @@ describe("layout", function()
         ns.Frame.ApplyLayout()
         assert.is_false(P.tab.shown)
         assert.is_false(P.outline.shown)
+        assert.is_false(P.frame.mouse)
+        assert.same({}, StubGame.errors)
     end)
     it("the tab forwards drags to the frame, and only while unlocked", function()
         ns.db.locked = false
