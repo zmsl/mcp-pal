@@ -32,7 +32,11 @@ local handlers = {}
 hub:SetScript("OnEvent", function(_, event, ...)
     local list = handlers[event]
     if not list then return end
-    for i = 1, #list do list[i](...) end
+    for i = 1, #list do
+        local fn = list[i]
+        local a, b, c = ...
+        xpcall(function() fn(a, b, c) end, geterrorhandler()) -- one failing handler never drops the others
+    end
 end)
 
 function ns.On(event, fn)
@@ -56,7 +60,7 @@ end
 ns.On("PLAYER_REGEN_ENABLED", function()
     local run = queued
     queued = {}
-    for _, fn in pairs(run) do fn() end
+    for _, fn in pairs(run) do xpcall(fn, geterrorhandler()) end
 end)
 
 function ns.Print(msg)
@@ -68,3 +72,22 @@ ns.On("ADDON_LOADED", function(name)
     MCPPalDB = ns.LoadDB(MCPPalDB)
     ns.db = MCPPalDB
 end)
+
+-- The frame's life: built at login, refreshed on anything that can change the weapon, charges or boss state.
+local function refreshAll()
+    if not ns.Frame then return end
+    ns.Items.Refresh()
+    ns.Buttons.Sync()
+    ns.Frame.Refresh()
+end
+
+ns.On("PLAYER_LOGIN", function()
+    if not ns.Frame then return end
+    ns.Frame.Create()
+    refreshAll()
+    ns.Frame.ApplyLayout()
+end)
+for _, e in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "ENCOUNTER_START", "ENCOUNTER_END",
+    "PLAYER_REGEN_ENABLED" }) do
+    ns.On(e, refreshAll)
+end

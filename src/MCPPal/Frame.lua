@@ -1,0 +1,213 @@
+-- The container frame: layout, icons, pips, countdown, border flipbook, tooltips, drag.
+-- The frame and its three buttons are protected: only ApplyLayout touches them, and only out of combat.
+local _, ns = ...
+local Frame = {}
+ns.Frame = Frame
+
+local FONT = "Fonts\\FRIZQT__.TTF"
+local GOLD = { 0.878, 0.706, 0.298 } -- #e0b44c
+local FALLBACK_ICON, BATTERY = 134400, 274048
+local FLIP, TICK = 0.09, 0.2
+local P, ticker
+local lastCount, lastCd
+local borderState = {} -- reused argument for Logic.borders
+
+local function coords(tex, i) tex:SetTexCoord((i - 1) / 4, i / 4, 0, 1) end
+
+local function flip(self, dt)
+    self.t = self.t + dt
+    if self.t < FLIP then return end
+    self.t = 0
+    self.i = self.i % ns.Icons.BORDER_FRAMES + 1
+    coords(self.tex, self.i)
+end
+
+local function newBorder(parent, anchor, size)
+    local b = CreateFrame("Frame", nil, parent)
+    b:SetSize(size, size)
+    b:SetPoint("CENTER", anchor, "CENTER", 0, 0)
+    b:SetFrameLevel(anchor:GetFrameLevel() + 2)
+    b:EnableMouse(false) -- clicks pass through to the secure button
+    b.tex = b:CreateTexture(nil, "OVERLAY")
+    b.tex:SetAllPoints()
+    b.tex:SetTexture(ns.Icons.BORDER)
+    b.i, b.t = 1, 0
+    coords(b.tex, 1)
+    b:Hide()
+    return b
+end
+
+-- Borders are plain frames, so they may change in combat.
+local function setBorder(b, on, animate)
+    if b.anim and not (on and animate) then
+        b.anim, b.i, b.t = false, 1, 0
+        b:SetScript("OnUpdate", nil)
+        coords(b.tex, 1)
+    end
+    b:SetShown(on)
+    if on and animate and not b.anim then
+        b.anim = true
+        b:SetScript("OnUpdate", flip)
+    end
+end
+
+local function text(parent, size, point, rel, x, y)
+    local fs = parent:CreateFontString(nil, "OVERLAY")
+    fs:SetFont(FONT, size, "OUTLINE")
+    fs:SetPoint(point, rel, point, x, y)
+    return fs
+end
+
+local function plainName(id)
+    local name = id and C_Item.GetItemNameByID(id)
+    if type(name) ~= "string" or issecretvalue(name) then return nil end
+    return name
+end
+
+local function tooltip(btn, build)
+    btn:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        build()
+        GameTooltip:Show()
+    end)
+    btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+local function swapTip()
+    GameTooltip:SetText("Swap weapon")
+    GameTooltip:AddLine("Click: equip " .. (plainName(ns.db.swapItem) or "the swap-in weapon"), 1, 1, 1)
+    local back = plainName(ns.state.back.main or ns.db.defaultItem)
+    if back then GameTooltip:AddLine("Next click: back to " .. back, 1, 1, 1) end
+    GameTooltip:AddLine("Macro: /click MCPPalSwap", 0.6, 0.64, 0.7)
+end
+
+local function place(btn, parent, size, x)
+    btn:SetSize(size, size)
+    btn:SetPoint("CENTER", parent, "CENTER", x, 0)
+    btn.icon = btn:CreateTexture(nil, "ARTWORK")
+    btn.icon:SetAllPoints()
+end
+
+function Frame.Create()
+    if P then return P end
+    local f = CreateFrame("Frame", "MCPPalFrame", UIParent)
+    f:SetSize(160, 96)
+    f:SetMovable(true)
+    f:SetClampedToScreen(true)
+    f:SetScript("OnDragStart", function(self) if not InCombatLockdown() then self:StartMoving() end end)
+    f:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local point, _, rel, x, y = self:GetPoint()
+        ns.db.point = { point, rel, x, y }
+    end)
+    local b = ns.Buttons.Create(f)
+    place(b.swap, f, 32, -52)
+    place(b.use, f, 56, 0)
+    place(b.battery, f, 32, 52)
+    P = { frame = f, use = b.use, swap = b.swap, battery = b.battery, pips = {} }
+    P.countdown = text(b.use, 22, "CENTER", b.use, 0, 0)
+    P.count = text(b.battery, 11, "BOTTOMRIGHT", b.battery, -2, 2)
+    for i = 1, 3 do
+        local bg = f:CreateTexture(nil, "ARTWORK")
+        bg:SetSize(9, 9)
+        bg:SetPoint("TOP", b.use, "BOTTOM", (i - 2) * 14, -7)
+        bg:SetColorTexture(GOLD[1], GOLD[2], GOLD[3])
+        local hole = f:CreateTexture(nil, "OVERLAY")
+        hole:SetSize(6, 6)
+        hole:SetPoint("CENTER", bg, "CENTER", 0, 0)
+        hole:SetColorTexture(0.06, 0.07, 0.09)
+        P.pips[i] = { bg = bg, hole = hole }
+    end
+    P.useBorder = newBorder(f, b.use, 112)
+    P.swapBorder = newBorder(f, b.swap, 64)
+    -- shortcut: a solid gold outline, not a dashed one; swap for a dashed edge texture if the look matters.
+    P.outline = CreateFrame("Frame", nil, f, "BackdropTemplate")
+    P.outline:SetAllPoints()
+    if P.outline.SetBackdrop then
+        P.outline:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+        P.outline:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3])
+    end
+    P.tab = CreateFrame("Frame", nil, f)
+    P.tab:SetSize(130, 16)
+    P.tab:SetPoint("TOP", f, "TOP", 0, 11)
+    P.tab:SetFrameLevel(f:GetFrameLevel() + 3)
+    P.tab.bg = P.tab:CreateTexture(nil, "BACKGROUND")
+    P.tab.bg:SetAllPoints()
+    P.tab.bg:SetColorTexture(GOLD[1], GOLD[2], GOLD[3])
+    P.tab.label = P.tab:CreateFontString(nil, "OVERLAY")
+    P.tab.label:SetFont(FONT, 11, "")
+    P.tab.label:SetPoint("CENTER", P.tab, "CENTER", 0, 0)
+    P.tab.label:SetTextColor(0.06, 0.07, 0.09)
+    P.tab.label:SetText("MCP Pal · drag to move")
+    tooltip(b.swap, swapTip)
+    tooltip(b.use, function()
+        GameTooltip:SetInventoryItem("player", 16)
+        GameTooltip:AddLine("Macro: /click MCPPalUse", 0.6, 0.64, 0.7)
+    end)
+    tooltip(b.battery, function()
+        GameTooltip:SetItemByID(BATTERY)
+        GameTooltip:AddLine("Macro: /click MCPPalBattery", 0.6, 0.64, 0.7)
+    end)
+    Frame.parts = P
+    return P
+end
+
+function Frame.Refresh()
+    if not P or not ns.db then return end
+    local db, st, Items, Icons = ns.db, ns.state, ns.Items, ns.Icons
+    local style = db.style
+    local left = ns.Logic.countdownLeft(st.usedAt, GetTime())
+
+    local main, tex = Items.MainHand(), nil
+    if style ~= "game" and main then tex = Icons.Texture(style, Items.Shape(main)) end
+    P.use.icon:SetTexture(tex or Items.MainHandTexture() or FALLBACK_ICON)
+    P.swap.icon:SetTexture(style == "game" and Icons.SWAP_GAME or Icons.Texture(style, "swap"))
+    local n = Items.BatteryCount()
+    P.battery.icon:SetTexture(style == "game" and (Items.Icon(BATTERY) or FALLBACK_ICON)
+        or Icons.Texture(style, "battery"))
+    P.swap.icon:SetDesaturated(left > 0)
+    P.battery.icon:SetDesaturated(n == 0)
+    if n ~= lastCount then lastCount = n; P.count:SetText(tostring(n)) end
+
+    local filled = type(st.charges) == "number" and st.onSwapIn and math.min(st.charges, 3)
+    for i, pip in ipairs(P.pips) do
+        pip.bg:SetShown(filled and true or false)
+        pip.hole:SetShown(not filled or i > filled)
+    end
+
+    local secs = left > 0 and math.ceil(left) or 0
+    if secs ~= lastCd then lastCd = secs; P.countdown:SetText(secs > 0 and tostring(secs) or "") end
+
+    borderState.bossOnly, borderState.boss, borderState.onSwapIn = db.bossOnly, st.boss, st.onSwapIn
+    borderState.usedSinceEquip, borderState.charges, borderState.left = st.usedSinceEquip, st.charges, left
+    local useGlow, swapGlow = ns.Logic.borders(borderState)
+    setBorder(P.useBorder, useGlow, db.animate)
+    setBorder(P.swapBorder, swapGlow, db.animate)
+
+    if left > 0 and not ticker then
+        ticker = C_Timer.NewTicker(TICK, Frame.Refresh)
+    elseif left <= 0 and ticker then
+        ticker:Cancel()
+        ticker = nil
+    end
+end
+
+local function applyLayout()
+    local db, f = ns.db, P.frame
+    f:SetScale(db.scale)
+    f:ClearAllPoints()
+    f:SetPoint(db.point[1], UIParent, db.point[2], db.point[3], db.point[4])
+    f:EnableMouse(not db.locked)
+    f:RegisterForDrag(not db.locked and "LeftButton" or nil)
+    P.outline:SetShown(not db.locked)
+    P.tab:SetShown(not db.locked)
+end
+
+function Frame.ApplyLayout()
+    if P and ns.db then ns.RunOutOfCombat("layout", applyLayout) end
+end
+
+function Frame.ResetPosition()
+    ns.db.point = { unpack(ns.DEFAULTS.point) }
+    Frame.ApplyLayout()
+end

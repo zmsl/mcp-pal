@@ -1,0 +1,184 @@
+dofile("tests/wow_stub.lua")
+local ns = {}
+loadfile("src/MCPPal/Core.lua")("MCPPal", ns)
+local hub = StubGame.frames[#StubGame.frames]
+for _, f in ipairs({ "Logic", "Items", "Icons", "Buttons", "Frame" }) do
+    loadfile("src/MCPPal/" .. f .. ".lua")("MCPPal", ns)
+end
+local PUMMELER = 9449
+
+local P
+local function setup()
+    StubGame.inCombat, StubGame.now, StubGame.errors = false, 100, {}
+    StubGame.inv, StubGame.invTexture, StubGame.invTooltip, StubGame.counts = {}, {}, {}, {}
+    StubGame.itemInfo = { [274048] = { icon = 777 }, [1234] = { icon = 5, classID = 2, subClassID = 10 } }
+    StubGame.itemNames = { [PUMMELER] = "Manual Crowd Pummeler", [1234] = "Old Staff" }
+    StubGame.encounter = false
+    ns.state.onSwapIn, ns.state.usedAt, ns.state.usedSinceEquip = false, nil, false
+    ns.state.charges, ns.state.back, ns.state.boss = nil, {}, nil
+    ns.db = ns.LoadDB(nil)
+    hub:Fire("ADDON_LOADED", "Other")
+    P = ns.Frame.Create()
+    ns.Frame.ApplyLayout()
+end
+
+local function pipsFilled()
+    local n = 0
+    for _, p in ipairs(P.pips) do if p.bg.shown and not p.hole.shown then n = n + 1 end end
+    return n
+end
+
+describe("Refresh icons", function()
+    before_each(setup)
+    it("engraved + staff main hand uses the engraved staff icon", function()
+        StubGame.inv[16] = 1234
+        ns.Frame.Refresh()
+        assert.equal("Interface\\AddOns\\MCPPal\\Media\\engraved\\staff", P.use.icon.texture)
+        assert.equal("Interface\\AddOns\\MCPPal\\Media\\engraved\\swap", P.swap.icon.texture)
+        assert.equal("Interface\\AddOns\\MCPPal\\Media\\engraved\\battery", P.battery.icon.texture)
+    end)
+    it("game style uses the main-hand texture and game icons", function()
+        ns.db.style = "game"
+        StubGame.inv[16], StubGame.invTexture[16] = 1234, 4242
+        ns.Frame.Refresh()
+        assert.equal(4242, P.use.icon.texture)
+        assert.equal(638663, P.swap.icon.texture)
+        assert.equal(777, P.battery.icon.texture)
+    end)
+    it("an unknown weapon type falls back to the main-hand texture", function()
+        StubGame.itemInfo[55] = { icon = 9, classID = 2, subClassID = 19 } -- wand
+        StubGame.inv[16], StubGame.invTexture[16] = 55, 4243
+        ns.Frame.Refresh()
+        assert.equal(4243, P.use.icon.texture)
+    end)
+end)
+
+describe("Refresh state", function()
+    before_each(setup)
+    it("hides pips when charges are unknown", function()
+        ns.state.onSwapIn, ns.state.charges = true, nil
+        ns.Frame.Refresh()
+        assert.is_false(P.pips[1].bg.shown)
+    end)
+    it("fills pips from charges", function()
+        ns.state.onSwapIn, ns.state.charges = true, 2
+        ns.Frame.Refresh()
+        assert.is_true(P.pips[3].bg.shown)
+        assert.equal(2, pipsFilled())
+    end)
+    it("shows the countdown and desaturates Swap while it runs", function()
+        ns.state.onSwapIn, ns.state.charges, ns.state.usedAt = true, 3, 100 - 30 + 17.2
+        ns.Frame.Refresh()
+        assert.equal("18", P.countdown.text)
+        assert.is_true(P.swap.icon.desat)
+        assert.equal(1, #StubGame.tickers)
+        StubGame.now = 200
+        StubGame.tickers[1].fn()
+        assert.equal("", P.countdown.text)
+        assert.is_false(P.swap.icon.desat)
+        assert.is_true(StubGame.tickers[1].cancelled)
+    end)
+    it("desaturates Battery at count 0 and shows the count", function()
+        ns.Frame.Refresh()
+        assert.is_true(P.battery.icon.desat)
+        StubGame.counts[274048] = 3
+        ns.Frame.Refresh()
+        assert.is_false(P.battery.icon.desat)
+        assert.equal("3", P.count.text)
+    end)
+end)
+
+describe("borders", function()
+    before_each(setup)
+    it("a ready Pummeler (boss only, boss true) glows Use, not Swap", function()
+        ns.state.onSwapIn, ns.state.charges, ns.state.boss = true, 3, true
+        ns.Frame.Refresh()
+        assert.is_true(P.useBorder.shown)
+        assert.is_false(P.swapBorder.shown)
+        assert.is_function(P.useBorder.scripts.OnUpdate)
+    end)
+    it("animate off leaves frame 1 and no OnUpdate", function()
+        ns.db.animate = false
+        ns.state.onSwapIn, ns.state.charges, ns.state.boss = true, 3, true
+        ns.Frame.Refresh()
+        assert.is_true(P.useBorder.shown)
+        assert.is_nil(P.useBorder.scripts.OnUpdate)
+        assert.same({ 0, 0.25, 0, 1 }, P.useBorder.tex.coord)
+    end)
+    it("the flipbook steps a frame every 0.09 s", function()
+        ns.state.onSwapIn, ns.state.charges, ns.state.boss = true, 3, true
+        ns.Frame.Refresh()
+        P.useBorder.scripts.OnUpdate(P.useBorder, 0.1)
+        assert.same({ 0.25, 0.5, 0, 1 }, P.useBorder.tex.coord)
+    end)
+    it("Swap glows when the Pummeler is out of the weapon slot and boss only is met", function()
+        ns.state.boss = true
+        ns.Frame.Refresh()
+        assert.is_true(P.swapBorder.shown)
+        assert.is_false(P.useBorder.shown)
+    end)
+end)
+
+describe("layout", function()
+    before_each(setup)
+    it("in combat changes nothing until combat ends", function()
+        StubGame.inCombat = true
+        ns.db.scale = 1.5
+        ns.db.point = { "TOP", "TOP", 5, 6 }
+        ns.Frame.ApplyLayout()
+        assert.not_equal(1.5, P.frame.scale)
+        StubGame.inCombat = false
+        hub:Fire("PLAYER_REGEN_ENABLED")
+        assert.equal(1.5, P.frame.scale)
+        assert.same({ "TOP", UIParent, "TOP", 5, 6 }, P.frame.point)
+        assert.same({}, StubGame.errors)
+    end)
+    it("unlocked shows the tab and enables drag; locked hides it", function()
+        ns.db.locked = false
+        ns.Frame.ApplyLayout()
+        assert.is_true(P.tab.shown)
+        assert.equal("LeftButton", P.frame.drag)
+        ns.db.locked = true
+        ns.Frame.ApplyLayout()
+        assert.is_false(P.tab.shown)
+        assert.is_false(P.outline.shown)
+    end)
+    it("dragging saves the point and ResetPosition restores the default", function()
+        ns.db.locked = false
+        ns.Frame.ApplyLayout()
+        P.frame.point = { "TOPLEFT", UIParent, "TOPLEFT", 10, 20 }
+        P.frame.scripts.OnDragStop(P.frame)
+        assert.same({ "TOPLEFT", "TOPLEFT", 10, 20 }, ns.db.point)
+        ns.Frame.ResetPosition()
+        assert.same({ "CENTER", "CENTER", 0, -180 }, ns.db.point)
+        assert.same({ "CENTER", UIParent, "CENTER", 0, -180 }, P.frame.point)
+    end)
+end)
+
+describe("tooltips", function()
+    before_each(setup)
+    it("Swap lists the click targets and the macro", function()
+        ns.state.back = { main = 1234 }
+        P.swap.scripts.OnEnter(P.swap)
+        assert.same({ "Swap weapon", "Click: equip Manual Crowd Pummeler", "Next click: back to Old Staff",
+            "Macro: /click MCPPalSwap" }, GameTooltip.lines)
+        assert.is_true(GameTooltip.shown)
+    end)
+    it("Use and Battery show the item tooltip plus the macro", function()
+        P.use.scripts.OnEnter(P.use)
+        assert.same({ "inv:16", "Macro: /click MCPPalUse" }, GameTooltip.lines)
+        P.battery.scripts.OnEnter(P.battery)
+        assert.same({ "item:274048", "Macro: /click MCPPalBattery" }, GameTooltip.lines)
+    end)
+end)
+
+describe("event wiring", function()
+    before_each(setup)
+    it("an equipment change refreshes the state and the frame", function()
+        StubGame.inv[16] = PUMMELER
+        StubGame.invTooltip[16] = { "2 Charges" }
+        hub:Fire("PLAYER_EQUIPMENT_CHANGED")
+        assert.is_true(ns.state.onSwapIn)
+        assert.equal(2, pipsFilled())
+    end)
+end)

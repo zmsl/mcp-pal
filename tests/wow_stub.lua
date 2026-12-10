@@ -19,13 +19,60 @@ function Frame:GetAttribute(k) return self.attrs[k] end
 function Frame:RegisterForClicks(...) self.clicks = { ... } end
 function Frame:HookScript(name, fn) self.hooks[name] = fn end
 
+local function new(kind, name, parent, template)
+    return setmetatable({ kind = kind, name = name, parent = parent, template = template,
+        events = {}, scripts = {}, attrs = {}, hooks = {}, shown = true }, Frame)
+end
+
 function CreateFrame(kind, name, parent, template)
-    local f = setmetatable({ kind = kind, name = name, parent = parent, template = template,
-        events = {}, scripts = {}, attrs = {}, hooks = {} }, Frame)
+    local f = new(kind, name, parent, template)
     StubGame.frames[#StubGame.frames + 1] = f
     if name then _G[name] = f end
     return f
 end
+
+-- Visual API: records what Frame.lua sets so specs can read it back.
+function Frame:CreateTexture() return new("Texture", nil, self) end
+function Frame:CreateFontString() return new("FontString", nil, self) end
+function Frame:SetTexture(t) self.texture = t end
+function Frame:SetTexCoord(...) self.coord = { ... } end
+function Frame:SetDesaturated(d) self.desat = d end
+function Frame:SetText(t) self.text = t end
+function Frame:Show() self.shown = true end
+function Frame:Hide() self.shown = false end
+function Frame:SetShown(v) self.shown = v and true or false end
+function Frame:IsShown() return self.shown end
+function Frame:SetScale(v) self.scale = v end
+function Frame:SetPoint(...) self.point = { ... } end
+function Frame:GetPoint() return unpack(self.point) end
+function Frame.GetFrameLevel() return 1 end
+function Frame:EnableMouse(v) self.mouse = v end
+function Frame:RegisterForDrag(b) self.drag = b end
+function Frame:GetScript(n) return self.scripts[n] end
+for _, n in ipairs({ "SetSize", "SetFrameLevel", "SetAllPoints", "SetMovable", "SetClampedToScreen", "ClearAllPoints",
+    "StartMoving", "StopMovingOrSizing", "SetFont", "SetJustifyH", "SetTextColor", "SetColorTexture", "SetBackdrop",
+    "SetBackdropBorderColor", "SetFrameStrata" }) do
+    Frame[n] = function() end
+end
+
+UIParent = new("Frame")
+GameTooltip = { lines = {} }
+function GameTooltip:SetOwner(o) self.owner, self.lines, self.shown = o, {}, false end
+function GameTooltip:SetText(t) self.lines[#self.lines + 1] = t end
+function GameTooltip:AddLine(t) self.lines[#self.lines + 1] = t end
+function GameTooltip:SetInventoryItem(_, slot) self.lines[#self.lines + 1] = "inv:" .. slot end
+function GameTooltip:SetItemByID(id) self.lines[#self.lines + 1] = "item:" .. id end
+function GameTooltip:Show() self.shown = true end
+function GameTooltip:Hide() self.shown = false end
+
+StubGame.tickers, StubGame.errors = {}, {}
+C_Timer = { NewTicker = function(interval, fn)
+    local t = { interval = interval, fn = fn, cancelled = false }
+    function t:Cancel() self.cancelled = true end
+    StubGame.tickers[#StubGame.tickers + 1] = t
+    return t
+end }
+function geterrorhandler() return function(e) StubGame.errors[#StubGame.errors + 1] = e end end
 
 StubGame.wraps = {}
 function SecureHandlerWrapScript(frame, script, header, snippet)

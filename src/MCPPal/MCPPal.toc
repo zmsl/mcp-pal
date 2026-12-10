@@ -11,3 +11,4 @@ Logic.lua
 Items.lua
 Icons.lua
 Buttons.lua
+Frame.lua
