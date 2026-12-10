@@ -60,14 +60,17 @@ function Items.MainHandTexture() return plain(GetInventoryItemTexture("player", 
 
 function Items.Refresh()
     local st, id = ns.state, ns.db.swapItem
-    local on = Items.MainHand() == id
+    local raw = GetInventoryItemID("player", 16)
+    local main = plain(raw)
+    st.boss = Items.BossFight()
+    if raw ~= nil and main == nil then return end -- secret read: leave onSwapIn, use flags and back alone
+    local on = main == id
     if on and not st.onSwapIn then
         st.usedSinceEquip, st.usedAt = false, nil
     end
     st.onSwapIn = on
     st.charges = Items.ReadCharges(id)
-    st.boss = Items.BossFight()
-    if not on and not InCombatLockdown() then
-        st.back = { main = Items.MainHand(), off = Items.OffHand() }
+    if main and not on and not InCombatLockdown() then
+        st.back = { main = main, off = Items.OffHand() }
     end
 end

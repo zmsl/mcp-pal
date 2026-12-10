@@ -78,4 +78,21 @@ describe("Refresh", function()
         assert.is_false(ns.state.usedSinceEquip)
         assert.equal(3, ns.state.charges)
     end)
+    it("keeps back when the main hand is empty", function()
+        G.inv[16], G.inv[17] = 111, 222
+        I.Refresh()
+        G.inv[16] = nil
+        I.Refresh()
+        assert.same({ main = 111, off = 222 }, ns.state.back)
+    end)
+    it("a secret main hand does not flip state", function()
+        G.inv[16], G.invTooltip[16] = 9449, { "3 Charges" }
+        I.Refresh()
+        ns.state.usedAt, ns.state.usedSinceEquip = 5, true
+        G.inv[16] = SECRET
+        I.Refresh()
+        assert.is_true(ns.state.onSwapIn)
+        assert.equal(5, ns.state.usedAt)
+        assert.is_true(ns.state.usedSinceEquip)
+    end)
 end)
