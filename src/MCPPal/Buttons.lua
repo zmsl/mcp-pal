@@ -52,9 +52,11 @@ local function onSwap(self)
             local name = C_Item.GetItemNameByID(ns.db.swapItem)
             if type(name) ~= "string" or issecretvalue(name) then name = "Swap-in weapon" end
             ns.Print(name .. " is not in your bags.")
+            Buttons.Sync() -- nothing was equipped: put the toggle back
         end
     elseif self:GetAttribute("text-back") == "" then
         ns.Print("No weapon to swap back to yet: set a Default weapon in /mcppal.")
+        Buttons.Sync()
     end
 end
 

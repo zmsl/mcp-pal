@@ -125,6 +125,27 @@ describe("Swap PostClick", function()
     end)
 end)
 
+describe("failed swaps", function()
+    it("repeat the message and never run the opposite macro", function()
+        local s = ns.Buttons.Create("p").swap
+        ns.state.back = { main = 111 }
+        ns.Buttons.Sync()
+        release(s); release(s)
+        assert.equal(2, #G.chat)
+        assert.equal("/equip item:9449", s:GetAttribute("macrotext"))
+    end)
+    it("keep the toggle on the Pummeler when there is no back weapon", function()
+        local s = ns.Buttons.Create("p").swap
+        G.counts[9449] = 1
+        ns.state.onSwapIn = true
+        ns.Buttons.Sync()
+        release(s); release(s)
+        assert.equal(2, #G.chat)
+        assert.equal("", s:GetAttribute("macrotext"))
+        assert.is_true(s:GetAttribute("mcp-on"))
+    end)
+end)
+
 describe("Use PostClick", function()
     it("starts the countdown on a release with charges", function()
         local u = ns.Buttons.Create("p").use
