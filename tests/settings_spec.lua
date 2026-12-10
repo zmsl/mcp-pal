@@ -1,0 +1,91 @@
+dofile("tests/wow_stub.lua")
+local ns = {}
+loadfile("src/MCPPal/Core.lua")("MCPPal", ns)
+local hub = StubGame.frames[#StubGame.frames]
+for _, f in ipairs({ "Logic", "Items", "Icons", "Buttons", "Frame", "Settings" }) do
+    loadfile("src/MCPPal/" .. f .. ".lua")("MCPPal", ns)
+end
+
+local syncs
+local function setup()
+    StubGame.inCombat, StubGame.cursor, StubGame.openedCategory = false, nil, nil
+    ns.db = ns.LoadDB(nil)
+    syncs = 0
+    ns.Buttons.Sync = function() syncs = syncs + 1 end
+    ns.Frame.Refresh = function() end
+end
+
+describe("SetItem", function()
+    before_each(setup)
+    it("rejects text and non-positive numbers", function()
+        local ok, err = ns.Settings.SetItem("swapItem", "abc")
+        assert.is_false(ok)
+        assert.equal("Enter an item ID (a number).", err)
+        assert.is_false((ns.Settings.SetItem("defaultItem", -3)))
+        assert.equal(9449, ns.db.swapItem)
+    end)
+    it("stores a numeric string", function()
+        assert.is_true(ns.Settings.SetItem("defaultItem", "12345"))
+        assert.equal(12345, ns.db.defaultItem)
+    end)
+    it("nil clears; swapItem falls back to the Pummeler", function()
+        ns.db.swapItem, ns.db.defaultItem = 777, 5
+        ns.Settings.SetItem("swapItem", nil)
+        ns.Settings.SetItem("defaultItem", nil)
+        assert.equal(9449, ns.db.swapItem)
+        assert.is_nil(ns.db.defaultItem)
+    end)
+    it("in combat stores at once and syncs after combat", function()
+        StubGame.inCombat = true
+        ns.Settings.SetItem("swapItem", 555)
+        assert.equal(555, ns.db.swapItem)
+        assert.equal(0, syncs)
+        StubGame.inCombat = false
+        hub:Fire("PLAYER_REGEN_ENABLED")
+        assert.equal(1, syncs)
+    end)
+end)
+
+describe("panel", function()
+    before_each(function()
+        setup()
+        hub:Fire("PLAYER_LOGIN")
+    end)
+    it("registers the category and /mcppal opens it", function()
+        assert.equal("MCP Pal", StubGame.registered[1].name)
+        assert.equal(42, ns.Settings.categoryID)
+        SlashCmdList.MCPPAL()
+        assert.equal(42, StubGame.openedCategory)
+    end)
+    it("a dragged item sets the slot and clears the cursor", function()
+        StubGame.cursor = { "item", 1234 }
+        ns.Settings.slots.defaultItem.button.scripts.OnReceiveDrag()
+        assert.equal(1234, ns.db.defaultItem)
+        assert.is_nil(StubGame.cursor)
+    end)
+    it("a dragged spell changes nothing", function()
+        StubGame.cursor = { "spell", 1 }
+        ns.Settings.slots.defaultItem.button.scripts.OnReceiveDrag()
+        assert.is_nil(ns.db.defaultItem)
+        assert.is_not_nil(StubGame.cursor)
+    end)
+    it("the edit box applies on Enter and shows the error", function()
+        local s = ns.Settings.slots.swapItem
+        s.edit.text = "oops"
+        s.edit.scripts.OnEnterPressed(s.edit)
+        assert.equal("Enter an item ID (a number).", s.err.text)
+        s.edit.text = "321"
+        s.edit.scripts.OnEnterPressed(s.edit)
+        assert.equal(321, ns.db.swapItem)
+        assert.equal("", s.err.text)
+    end)
+    it("the clear button resets", function()
+        ns.db.defaultItem = 5
+        ns.Settings.slots.defaultItem.clear.scripts.OnClick()
+        assert.is_nil(ns.db.defaultItem)
+    end)
+    it("scale slider writes db as a fraction", function()
+        ns.Settings.scale.scripts.OnValueChanged(ns.Settings.scale, 150)
+        assert.equal(1.5, ns.db.scale)
+    end)
+end)

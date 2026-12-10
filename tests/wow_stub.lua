@@ -121,3 +121,26 @@ C_Item = {
     end,
 }
 C_InstanceEncounter = { IsEncounterInProgress = function() return StubGame.encounter end }
+
+-- Settings panel API (additive). Specs set StubGame.cursor = { "item", id } and read StubGame.openedCategory.
+StubGame.cursor, StubGame.registered = nil, {}
+function GetCursorInfo() if StubGame.cursor then return unpack(StubGame.cursor) end end
+function ClearCursor() StubGame.cursor = nil end
+Settings = {
+    RegisterCanvasLayoutCategory = function(panel, name)
+        return { panel = panel, name = name, GetID = function() return 42 end }
+    end,
+    RegisterAddOnCategory = function(cat) StubGame.registered[#StubGame.registered + 1] = cat end,
+    OpenToCategory = function(id) StubGame.openedCategory = id end,
+}
+SlashCmdList = {}
+function Frame:SetChecked(v) self.checked = v end
+function Frame:GetChecked() return self.checked end
+function Frame:SetValue(v) self.value = v end
+function Frame:GetValue() return self.value end
+function Frame:GetText() return self.text or "" end
+function Frame.Enable() end
+for _, n in ipairs({ "SetNumeric", "SetAutoFocus", "SetMinMaxValues", "SetValueStep", "SetObeyStepOnDrag", "ClearFocus",
+    "SetNormalTexture", "SetMaxLetters", "SetWidth", "SetCursor" }) do
+    Frame[n] = function() end
+end

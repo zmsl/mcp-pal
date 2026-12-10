@@ -12,3 +12,4 @@ Items.lua
 Icons.lua
 Buttons.lua
 Frame.lua
+Settings.lua
