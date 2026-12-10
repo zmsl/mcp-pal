@@ -1,0 +1,143 @@
+# MCP Pal: design
+
+Date: 2026-12-10. Status: draft for owner approval.
+
+## Why
+
+The owner ran a Forever Auras (WeakAuras port) group that swaps to the Manual Crowd Pummeler (MCP, item 9449), uses its
+charge, recharges it with the 9-60 Battery Pack (item 274048) and swaps back. It works, but an aura cannot ship custom
+art or a settings panel, and only aura users can install it. MCP Pal makes it a standalone addon on CurseForge: nicer
+icons, options in the game's AddOns settings, and a wider audience.
+
+## Goals
+
+- One small frame (layout "Option A"): a large centre icon with a Swap button on the left and a Battery button on the
+  right. Mock-ups: the design canvas boards "MCP Pal · Frame states", "Settings panel" and "Display styles".
+- Every click works in combat, including with Forever's map restrictions (secret values) forced on.
+- Each button can also be pressed from a macro: `/click MCPPalSwap`, `/click MCPPalUse`, `/click MCPPalBattery`.
+- Options in the game's Settings → AddOns panel.
+- Released to CurseForge the same way as Hekili Forever: tag, review the draft, publish.
+
+## Non-goals
+
+- Other clients (Retail, Classic). Forever only (owner, 2026-12-10).
+- More than one Pummeler, or other on-use weapons.
+- Automation of any kind: every swap, use and recharge is a player click (game rules; also the Hekili rule).
+- Translations. English only for the first release.
+
+## Anti-goals
+
+- A button that silently does nothing in combat. If an action cannot run, the player sees why (chat line, out of combat).
+- Lua errors under map restrictions: every value that can be secret is checked with `issecretvalue()` before use.
+- A frame that jumps, hides or resizes in combat (protected frames cannot change in combat).
+
+## Approaches
+
+1. **Plain addon, no libraries (chosen, owner 2026-12-10).** Small, loads fast, nothing to keep updated. The game's own
+   `Settings` API gives the panel; the custom item slots are a few frames of our own.
+2. Ace3 (AceConfig/AceDB). Saves writing the panel layout, but adds about 6 libraries for some checkboxes and a slider,
+   and AceConfig cannot draw the drag-and-drop item slots anyway.
+3. Keep it an aura. Rejected: no custom art, no settings panel, aura users only.
+
+## What the player sees
+
+**Centre (Use, `MCPPalUse`).** Shows the main-hand weapon. Click: `/use 16` (uses the Pummeler when it is equipped).
+- With the Pummeler equipped: three charge pips under it (filled = charge left). Pips hide when charges cannot be read.
+- After a use: a 30 s countdown on the icon (simple timer from the click; the Haste buff lasts 30 s).
+- Animated electric border when the next useful click is here: Pummeler equipped, not used since equipping, charges left.
+
+**Left (Swap, `MCPPalSwap`).** One toggle: first click equips the swap-in item (default 9449), the next click equips the
+saved weapon(s) back (main hand, and off hand if there was one).
+- The weapons to go back to are saved out of combat whenever the Pummeler is not equipped. At login with the Pummeler
+  already equipped, "back" is the Default weapon setting; if that is empty, a click prints why nothing happened.
+- Greyed while the Haste countdown runs. Electric border when swapping is the next useful click: not on the Pummeler and
+  it has charges, or on it, used, and the countdown is over.
+
+**Right (Battery, `MCPPalBattery`).** `/use item:274048`. Count of Battery Packs in the corner; greyed at 0.
+
+**Border rule.** "Glow only in boss fights" (default on) limits every electric border to boss encounters.
+
+**Tooltips.** Each button has a tooltip: name, what a click does, and its `/click` macro line (board "Frame states").
+
+**Moving.** Unlocked (out of combat only): dashed gold outline and a "MCP Pal · drag to move" tab; drag to move.
+Locking again hides the outline. Position and scale are saved.
+
+## Settings (Settings → AddOns → MCP Pal; `/mcppal` opens it)
+
+Saved per character (owner, 2026-12-10): `SavedVariablesPerCharacter: MCPPalDB`.
+
+| Section | Setting | Default |
+|---|---|---|
+| Display | Lock position | on |
+| Display | Scale (slider) | 100% |
+| Display | Icon style: Game icons, Plain, Gilded, Engraved, Coloured badge | Engraved |
+| Display | Animated border | on |
+| Display | Reset position (button) | |
+| Glow | Glow only in boss fights | on |
+| Weapons | Swap-in weapon (item slot) | 9449 |
+| Weapons | Default weapon (item slot) | empty |
+
+**Item slots** look like bag slots: a filled slot shows the item's icon and its tooltip on hover; an empty slot shows a
+dashed "+". Fill it by dragging an item onto it or by typing an item ID in the box beside it; the × button clears it.
+Settings changed in combat apply when combat ends (button attributes cannot change in combat).
+
+## Icon styles
+
+- **Game icons:** the items' own textures (centre = your weapon's icon, Swap = a stock swap icon, Battery = its icon).
+- **Plain, Gilded, Engraved, Coloured badge:** our icon set, drawn from game-icons.net shapes (CC BY 3.0, by Lorc and
+  Delapouite) in four treatments: plain white on black; gold on a dark tile with a bronze rim; ivory on a slate tile;
+  white on a colour tile per job (blue Swap, amber Pummeler, green Battery, grey weapons).
+- Shapes: Pummeler = flanged mace (Delapouite); Swap = switch-weapon (Delapouite); Battery = batteries (Lorc); weapon
+  types (Lorc): staff, spiked mace, broadsword, battle axe, plain dagger, punch (fist), halberd (polearm).
+- **Weapon type** for the centre comes from `C_Item.GetItemInfoInstant` (class 2 = weapon, subclass): 0/1 axe, 4/5 mace,
+  6 polearm, 7/8 sword, 10 staff, 13 fist, 15 dagger; the Pummeler (9449) always uses its own shape. Any other weapon
+  falls back to the item's own icon.
+- **Art pipeline:** the SVG sources live in the repo; a script renders them to 64×64 TGA files for each treatment
+  (`rsvg-convert` + Pillow). The rendered TGAs are committed so the packager needs no tools. Source art and a CREDITS file
+  stay in the repo; the credit line also ships in the addon folder and the README.
+- **Electric border:** a flipbook texture (4 frames of a jagged blue-and-white outline) on a plain, non-secure child frame
+  over the centre icon, so it may show, hide and animate in combat. "Animated border" off shows one still frame.
+
+## How it works (proven in the aura)
+
+- Three `SecureActionButtonTemplate` buttons, created once at load, always shown, fixed sizes, never re-anchored in
+  combat. `RegisterForClicks("AnyUp", "AnyDown")` and `useOnKeyDown = false`, so mouse clicks act whatever the
+  `ActionButtonUseKeyDown` setting is, and `/click Name` (a release only) acts too.
+- Use and Battery: `type = macro` with `macrotext` `/use 16` and `/use item:274048`.
+- Swap: a stateful toggle in a secure snippet (`SecureHandlerWrapScript` on `OnClick`), which can change attributes in
+  combat: it flips between `/equip item:<swap-in>` and the saved "back" macro (`/equip item:X` plus
+  `/equipslot 17 item:Y`). Out of combat the addon re-saves "back" and re-syncs the toggle with what is equipped.
+- Charges: read from tooltip lines (`C_TooltipInfo.GetInventoryItem` for slot 16, else `GetBagItem` over bags 0-4 for
+  item 9449), matching `^(%d+) Charges?` and "No charges"; unreadable or secret gives "unknown".
+- Boss check: `C_InstanceEncounter.IsEncounterInProgress()`, secret-guarded.
+- Updates on events (`PLAYER_EQUIPMENT_CHANGED`, `BAG_UPDATE_DELAYED`, `PLAYER_REGEN_ENABLED/DISABLED`,
+  `ENCOUNTER_START/END`, `PLAYER_ENTERING_WORLD`) plus a light timer only while the countdown runs.
+
+## Releases (copied from Hekili Forever)
+
+- `.pkgmeta` (`package-as: MCPPal`, ignore dev files), BigWigsMods packager.
+- `release.yml` on a `v*` tag: package with `-d`, check the zip, write release notes, create a draft GitHub release.
+- `publish.yml` when the release is published: upload the zip to CurseForge (`tools/cf_upload.py`, secret `CF_API_KEY`),
+  optional Discord post.
+- Owner to do before the first release: create the CurseForge project and give its ID; add the `CF_API_KEY` secret
+  (optionally `ANTHROPIC_API_KEY` for release notes and a Discord webhook).
+
+## Checks
+
+- `luacheck` and unit specs (busted, with a small stub of the game API) for the logic: charge parsing, the border rules,
+  weapon-type mapping, the swap "back" macro text, settings defaults and migration.
+- A CI workflow runs them on every push.
+- In-game test by the owner with map restrictions forced: each button by mouse and by macro, in and out of combat.
+
+## Calls made (not discussed; correct any)
+
+- Repository `zmsl/mcp-pal`, private for now.
+- Licence: MIT for our code; icons stay CC BY 3.0 with credit.
+- Addon folder and global names: `MCPPal`, `MCPPalDB`, buttons `MCPPalUse`/`MCPPalSwap`/`MCPPalBattery`.
+- Engraved is the default style. English only. `/mcppal` slash command opens the settings.
+- Battery item ID is fixed (274048), not a setting.
+
+## Left to the builder
+
+File layout, the exact settings-panel code, texture sizes beyond 64×64, the stub API shape for tests, and CI tool
+versions.
