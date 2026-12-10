@@ -32,20 +32,27 @@ local handlers = {}
 hub:SetScript("OnEvent", function(_, event, ...)
     local list = handlers[event]
     if not list then return end
+    local protect = geterrorhandler()
     for i = 1, #list do
-        local fn = list[i]
-        local a, b, c = ...
-        xpcall(function() fn(a, b, c) end, geterrorhandler()) -- one failing handler never drops the others
+        local h = list[i]
+        h.set(...)
+        xpcall(h.run, protect) -- one failing handler never drops the others
     end
 end)
 
+-- One protected wrapper per handler, built here so dispatch allocates nothing.
+-- Handlers get at most 3 event args (every event we register carries 2 or fewer).
 function ns.On(event, fn)
     if not handlers[event] then
         handlers[event] = {}
         hub:RegisterEvent(event)
     end
+    local a, b, c
     local list = handlers[event]
-    list[#list + 1] = fn
+    list[#list + 1] = {
+        set = function(x, y, z) a, b, c = x, y, z end,
+        run = function() fn(a, b, c) end,
+    }
 end
 
 local queued = {}
@@ -83,9 +90,12 @@ end
 
 ns.On("PLAYER_LOGIN", function()
     if not ns.Frame then return end
-    ns.Frame.Create()
-    refreshAll()
-    ns.Frame.ApplyLayout()
+    -- secure frames cannot be built in combat (a /reload mid-fight): wait for it to end
+    ns.RunOutOfCombat("create", function()
+        ns.Frame.Create()
+        refreshAll()
+        ns.Frame.ApplyLayout()
+    end)
 end)
 for _, e in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "ENCOUNTER_START", "ENCOUNTER_END",
     "PLAYER_REGEN_ENABLED" }) do

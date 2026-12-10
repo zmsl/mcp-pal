@@ -47,6 +47,25 @@ describe("ns.On", function()
     end)
 end)
 
+describe("event dispatch", function()
+    it("passes the right args on every dispatch", function()
+        local got = {}
+        ns.On("BAR", function(a, b) got[#got + 1] = a .. b end)
+        hub:Fire("BAR", "x", "y")
+        hub:Fire("BAR", "p", "q")
+        assert.same({ "xy", "pq" }, got)
+    end)
+    it("a failing handler is reported and the next one still runs", function()
+        StubGame.errors = {}
+        local ran = false
+        ns.On("BAZ", function() error("boom") end)
+        ns.On("BAZ", function() ran = true end)
+        hub:Fire("BAZ")
+        assert.is_true(ran)
+        assert.equal(1, #StubGame.errors)
+    end)
+end)
+
 describe("RunOutOfCombat", function()
     after_each(function() StubGame.inCombat = false end)
     it("runs now out of combat", function()
