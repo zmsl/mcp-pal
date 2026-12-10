@@ -46,11 +46,13 @@ function Frame:SetScale(v) self.scale = v end
 function Frame:SetPoint(...) self.point = { ... } end
 function Frame:GetPoint() return unpack(self.point) end
 function Frame.GetFrameLevel() return 1 end
+function Frame:StartMoving() self.moving = true end
+function Frame:StopMovingOrSizing() self.moving = false end
 function Frame:EnableMouse(v) self.mouse = v end
 function Frame:RegisterForDrag(b) self.drag = b end
 function Frame:GetScript(n) return self.scripts[n] end
 for _, n in ipairs({ "SetSize", "SetFrameLevel", "SetAllPoints", "SetMovable", "SetClampedToScreen", "ClearAllPoints",
-    "StartMoving", "StopMovingOrSizing", "SetFont", "SetJustifyH", "SetTextColor", "SetColorTexture", "SetBackdrop",
+    "SetFont", "SetJustifyH", "SetTextColor", "SetColorTexture", "SetBackdrop",
     "SetBackdropBorderColor", "SetFrameStrata" }) do
     Frame[n] = function() end
 end

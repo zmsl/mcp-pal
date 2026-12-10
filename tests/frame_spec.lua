@@ -143,6 +143,21 @@ describe("layout", function()
         assert.is_false(P.tab.shown)
         assert.is_false(P.outline.shown)
     end)
+    it("the tab forwards drags to the frame, and only while unlocked", function()
+        ns.db.locked = false
+        ns.Frame.ApplyLayout()
+        assert.is_true(P.tab.mouse)
+        assert.equal("LeftButton", P.tab.drag)
+        P.tab.scripts.OnDragStart(P.tab)
+        assert.is_true(P.frame.moving)
+        P.frame.point = { "TOP", UIParent, "TOP", 1, 2 }
+        P.tab.scripts.OnDragStop(P.tab)
+        assert.is_false(P.frame.moving)
+        assert.same({ "TOP", "TOP", 1, 2 }, ns.db.point)
+        ns.db.locked = true
+        ns.Frame.ApplyLayout()
+        assert.is_false(P.tab.mouse)
+    end)
     it("dragging saves the point and ResetPosition restores the default", function()
         ns.db.locked = false
         ns.Frame.ApplyLayout()
