@@ -6,11 +6,15 @@ exclude_files = { ".lua/", ".release/", ".superpowers/" }
 globals = { "MCPPalDB", "SLASH_MCPPAL1", "SlashCmdList" }
 
 read_globals = {
-    "CreateFrame", "InCombatLockdown", "DEFAULT_CHAT_FRAME", "issecretvalue",
+    "CreateFrame", "InCombatLockdown", "DEFAULT_CHAT_FRAME", "issecretvalue", "GetInventoryItemID", "GetInventoryItemTexture", "C_TooltipInfo", "C_Container", "C_Item",
+    "C_InstanceEncounter",
 }
 
 files["tests/"] = {
     std = "+busted",
     -- the stub defines and mutates the game globals
-    globals = { "SECRET", "InCombatLockdown", "CreateFrame", "DEFAULT_CHAT_FRAME", "issecretvalue", "StubGame" },
+    globals = {
+        "SECRET", "InCombatLockdown", "CreateFrame", "DEFAULT_CHAT_FRAME", "issecretvalue", "StubGame",
+        "GetInventoryItemID", "GetInventoryItemTexture", "C_TooltipInfo", "C_Container", "C_Item", "C_InstanceEncounter",
+    },
 }
