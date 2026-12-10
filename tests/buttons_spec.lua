@@ -146,6 +146,38 @@ describe("failed swaps", function()
     end)
 end)
 
+describe("going back", function()
+    it("says when the back weapon is not in the bags and keeps the toggle on the Pummeler", function()
+        local s = ns.Buttons.Create("p").swap
+        G.counts[9449] = 1
+        ns.state.back, ns.state.onSwapIn = { main = 111 }, true
+        G.itemNames[111] = "Old Staff"
+        ns.Buttons.Sync()
+        release(s) -- toggled back; 111 is not in the bags
+        assert.truthy(G.chat[1]:find("Old Staff is not in your bags.", 1, true))
+        assert.is_true(s:GetAttribute("mcp-on"))
+        release(s)
+        assert.equal(2, #G.chat)
+    end)
+    it("names an unknown back weapon generically", function()
+        local s = ns.Buttons.Create("p").swap
+        G.counts[9449] = 1
+        ns.state.back, ns.state.onSwapIn = { main = 111 }, true
+        ns.Buttons.Sync()
+        release(s)
+        assert.truthy(G.chat[1]:find("Your weapon is not in your bags.", 1, true))
+    end)
+    it("is quiet when the back weapon is in the bags", function()
+        local s = ns.Buttons.Create("p").swap
+        G.counts[111] = 1
+        ns.state.back, ns.state.onSwapIn = { main = 111 }, true
+        ns.Buttons.Sync()
+        release(s)
+        assert.equal(0, #G.chat)
+        assert.is_nil(s:GetAttribute("mcp-on"))
+    end)
+end)
+
 describe("Use PostClick", function()
     it("starts the countdown on a release with charges", function()
         local u = ns.Buttons.Create("p").use

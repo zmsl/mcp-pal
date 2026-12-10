@@ -17,11 +17,13 @@ local function refresh() ns.Frame.Refresh() end
 -- value nil clears; a number or numeric string must be a positive integer.
 function Settings_.SetItem(key, value)
     if value ~= nil then
+        if type(value) == "string" and not value:find("^%d+$") then return false, BAD_ID end
         value = tonumber(value)
         if not value or value <= 0 or value ~= math.floor(value) then return false, BAD_ID end
     end
     if key == "swapItem" and value == nil then value = ns.DEFAULTS.swapItem end
     ns.db[key] = value
+    if not InCombatLockdown() then ns.Items.Refresh() end -- so the sync sees the current weapon
     ns.RunOutOfCombat("sync", ns.Buttons.Sync)
     refresh()
     return true

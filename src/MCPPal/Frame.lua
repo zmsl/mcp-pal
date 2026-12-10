@@ -75,9 +75,15 @@ end
 
 local function swapTip()
     GameTooltip:SetText("Swap weapon")
-    GameTooltip:AddLine("Click: equip " .. (plainName(ns.db.swapItem) or "the swap-in weapon"), 1, 1, 1)
+    local swapIn = plainName(ns.db.swapItem) or "the swap-in weapon"
     local back = plainName(ns.state.back.main or ns.db.defaultItem)
-    if back then GameTooltip:AddLine("Next click: back to " .. back, 1, 1, 1) end
+    if P.swap:GetAttribute("mcp-on") then
+        GameTooltip:AddLine("Click: back to " .. (back or "your weapon"), 1, 1, 1)
+        GameTooltip:AddLine("Next click: equip " .. swapIn, 1, 1, 1)
+    else
+        GameTooltip:AddLine("Click: equip " .. swapIn, 1, 1, 1)
+        if back then GameTooltip:AddLine("Next click: back to " .. back, 1, 1, 1) end
+    end
     GameTooltip:AddLine("Macro: /click MCPPalSwap", 0.6, 0.64, 0.7)
 end
 
@@ -165,7 +171,10 @@ function Frame.Refresh()
 
     local main, tex = Items.MainHand(), nil
     if style ~= "game" and main then tex = Icons.Texture(style, Items.Shape(main)) end
-    P.use.icon:SetTexture(tex or Items.MainHandTexture() or FALLBACK_ICON)
+    tex = tex or Items.MainHandTexture()
+    -- a secret read says nothing about the weapon: keep the last centre texture instead of the fallback
+    if tex or not P.centre or not Items.MainHandUnreadable() then P.centre = tex or FALLBACK_ICON end
+    P.use.icon:SetTexture(P.centre)
     P.swap.icon:SetTexture(style == "game" and Icons.SWAP_GAME or Icons.Texture(style, "swap"))
     local n = Items.BatteryCount()
     P.battery.icon:SetTexture(style == "game" and (Items.Icon(BATTERY) or FALLBACK_ICON)

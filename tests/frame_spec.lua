@@ -170,6 +170,26 @@ describe("layout", function()
     end)
 end)
 
+describe("secret main-hand reads", function()
+    before_each(setup)
+    it("keep the last centre texture instead of the fallback", function()
+        StubGame.inv[16] = 1234
+        ns.Frame.Refresh()
+        local before = P.use.icon.texture
+        StubGame.inv[16] = SECRET
+        P.use.icon.texture = nil
+        ns.Frame.Refresh()
+        assert.equal(before, P.use.icon.texture)
+    end)
+    it("an empty main hand still falls back", function()
+        StubGame.inv[16] = 1234
+        ns.Frame.Refresh()
+        StubGame.inv[16] = nil
+        ns.Frame.Refresh()
+        assert.equal(134400, P.use.icon.texture)
+    end)
+end)
+
 describe("tooltips", function()
     before_each(setup)
     it("Swap lists the click targets and the macro", function()
@@ -178,6 +198,14 @@ describe("tooltips", function()
         assert.same({ "Swap weapon", "Click: equip Manual Crowd Pummeler", "Next click: back to Old Staff",
             "Macro: /click MCPPalSwap" }, GameTooltip.lines)
         assert.is_true(GameTooltip.shown)
+    end)
+    it("Swap on the Pummeler says click goes back", function()
+        ns.state.back = { main = 1234 }
+        P.swap:SetAttribute("mcp-on", true)
+        P.swap.scripts.OnEnter(P.swap)
+        P.swap:SetAttribute("mcp-on", nil)
+        assert.same({ "Swap weapon", "Click: back to Old Staff", "Next click: equip Manual Crowd Pummeler",
+            "Macro: /click MCPPalSwap" }, GameTooltip.lines)
     end)
     it("Use and Battery show the item tooltip plus the macro", function()
         P.use.scripts.OnEnter(P.use)

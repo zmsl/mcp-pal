@@ -6,17 +6,19 @@ ns.Items = Items
 local BATTERY = 274048
 
 local function plain(v)
-    if v == nil or issecretvalue(v) then return nil end
+    if issecretvalue(v) or v == nil then return nil end
     return v
 end
 
 function Items.MainHand() return plain(GetInventoryItemID("player", 16)) end
 function Items.OffHand() return plain(GetInventoryItemID("player", 17)) end
 
+local chargeTexts = {} -- reused: Refresh runs on every equipment/bag event
+
 local function chargesFromTooltip(data)
     data = plain(data)
     if not data or type(data.lines) ~= "table" then return nil end
-    local texts = {}
+    local texts = wipe(chargeTexts)
     for _, line in ipairs(data.lines) do
         local t = plain(line.leftText)
         if type(t) == "string" then texts[#texts + 1] = t end
@@ -58,22 +60,33 @@ end
 
 function Items.MainHandTexture() return plain(GetInventoryItemTexture("player", 16)) end
 
+-- True when the main-hand ID or texture read came back secret (so "nothing equipped" would be a guess).
+function Items.MainHandUnreadable()
+    return issecretvalue(GetInventoryItemID("player", 16)) or issecretvalue(GetInventoryItemTexture("player", 16))
+end
+
+-- Equipping the swap-in resets the "used since equip" bookkeeping.
+local function setOnSwapIn(st, on)
+    if on and not st.onSwapIn then st.usedSinceEquip, st.usedAt = false, nil end
+    st.onSwapIn = on
+end
+
 function Items.Refresh()
     local st, id = ns.state, ns.db.swapItem
     local raw = GetInventoryItemID("player", 16)
-    local main = plain(raw)
     st.boss = Items.BossFight()
-    if raw ~= nil and main == nil then -- secret read: leave onSwapIn, use flags and back alone; charges unknown
+    if issecretvalue(raw) then -- Ruling J: follow the Swap button's own last toggle; charges unknown; back kept
+        local swap = _G.MCPPalSwap
+        if swap then setOnSwapIn(st, swap:GetAttribute("mcp-on") == true) end
         st.charges = nil
         return
     end
+    local main = raw
     local on = main == id
-    if on and not st.onSwapIn then
-        st.usedSinceEquip, st.usedAt = false, nil
-    end
-    st.onSwapIn = on
+    setOnSwapIn(st, on)
     st.charges = Items.ReadCharges(id)
     if main and not on and not InCombatLockdown() then
-        st.back = { main = main, off = Items.OffHand() }
+        local back = st.back
+        back.main, back.off = main, Items.OffHand()
     end
 end

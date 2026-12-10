@@ -25,6 +25,23 @@ describe("SetItem", function()
         assert.is_false((ns.Settings.SetItem("defaultItem", -3)))
         assert.equal(9449, ns.db.swapItem)
     end)
+    it("rejects strings that are not plain digits", function()
+        for _, bad in ipairs({ "0x10", "1e3", " 5", "5.0", "-4" }) do
+            local ok, err = ns.Settings.SetItem("defaultItem", bad)
+            assert.is_false(ok)
+            assert.equal("Enter an item ID (a number).", err)
+        end
+        assert.is_nil(ns.db.defaultItem)
+    end)
+    it("refreshes the item state before syncing", function()
+        local order = {}
+        local refresh, sync = ns.Items.Refresh, ns.Buttons.Sync
+        ns.Items.Refresh = function() order[#order + 1] = "items" end
+        ns.Buttons.Sync = function() order[#order + 1] = "sync" end
+        ns.Settings.SetItem("defaultItem", 12)
+        ns.Items.Refresh, ns.Buttons.Sync = refresh, sync
+        assert.same({ "items", "sync" }, order)
+    end)
     it("stores a numeric string", function()
         assert.is_true(ns.Settings.SetItem("defaultItem", "12345"))
         assert.equal(12345, ns.db.defaultItem)

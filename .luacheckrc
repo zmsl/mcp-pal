@@ -8,7 +8,7 @@ globals = { "MCPPalDB", "SLASH_MCPPAL1", "SlashCmdList" }
 read_globals = {
     "CreateFrame", "InCombatLockdown", "DEFAULT_CHAT_FRAME", "issecretvalue", "GetInventoryItemID", "GetInventoryItemTexture", "C_TooltipInfo", "C_Container", "C_Item",
     "C_InstanceEncounter", "GetTime", "SecureHandlerWrapScript", "geterrorhandler",
-    "UIParent", "GameTooltip", "C_Timer", "Settings", "GetCursorInfo", "ClearCursor",
+    "UIParent", "GameTooltip", "C_Timer", "Settings", "GetCursorInfo", "ClearCursor", "wipe",
 }
 
 files["tests/"] = {
@@ -18,5 +18,6 @@ files["tests/"] = {
         "SECRET", "InCombatLockdown", "CreateFrame", "DEFAULT_CHAT_FRAME", "issecretvalue", "StubGame",
         "GetInventoryItemID", "GetInventoryItemTexture", "C_TooltipInfo", "C_Container", "C_Item", "C_InstanceEncounter", "GetTime", "SecureHandlerWrapScript",
         "geterrorhandler", "UIParent", "GameTooltip", "C_Timer", "Settings", "GetCursorInfo", "ClearCursor", "SlashCmdList",
+        "wipe",
     },
 }

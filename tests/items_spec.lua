@@ -95,6 +95,45 @@ describe("Refresh", function()
         assert.equal(5, ns.state.usedAt)
         assert.is_true(ns.state.usedSinceEquip)
     end)
+    describe("secret main hand follows the Swap button (Ruling J)", function()
+        local attrs
+        before_each(function()
+            attrs = {}
+            _G.MCPPalSwap = { GetAttribute = function(_, k) return attrs[k] end }
+            G.inv[16] = SECRET
+        end)
+        after_each(function() _G.MCPPalSwap = nil end)
+        it("mcp-on true: onSwapIn true and the equip reset applies once", function()
+            ns.state.usedAt, ns.state.usedSinceEquip, ns.state.charges = 5, true, 3
+            attrs["mcp-on"] = true
+            I.Refresh()
+            assert.is_true(ns.state.onSwapIn)
+            assert.is_nil(ns.state.usedAt)
+            assert.is_false(ns.state.usedSinceEquip)
+            assert.is_nil(ns.state.charges)
+            ns.state.usedAt = 7
+            I.Refresh()
+            assert.equal(7, ns.state.usedAt)
+        end)
+        it("mcp-on unset: onSwapIn false", function()
+            ns.state.onSwapIn = true
+            I.Refresh()
+            assert.is_false(ns.state.onSwapIn)
+        end)
+        it("no button yet: onSwapIn unchanged", function()
+            _G.MCPPalSwap = nil
+            ns.state.onSwapIn = true
+            I.Refresh()
+            assert.is_true(ns.state.onSwapIn)
+        end)
+    end)
+    it("updates back in place", function()
+        local back = ns.state.back
+        G.inv[16], G.inv[17] = 111, 222
+        I.Refresh()
+        assert.equal(back, ns.state.back)
+        assert.same({ main = 111, off = 222 }, back)
+    end)
     it("a secret main hand makes charges unknown but keeps usedAt", function()
         G.inv[16], G.invTooltip[16] = 9449, { "3 Charges" }
         I.Refresh()

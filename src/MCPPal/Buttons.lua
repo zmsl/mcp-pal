@@ -45,18 +45,28 @@ local function onUse()
     end
 end
 
+local function notInBags(id)
+    local name = C_Item.GetItemNameByID(id)
+    if type(name) ~= "string" or issecretvalue(name) then name = nil end
+    return name
+end
+
 local function onSwap(self)
     if InCombatLockdown() then return end
     if self:GetAttribute("mcp-on") then -- the snippet just switched to the swap-in
         if not ns.Items.InBags(ns.db.swapItem) then
-            local name = C_Item.GetItemNameByID(ns.db.swapItem)
-            if type(name) ~= "string" or issecretvalue(name) then name = "Swap-in weapon" end
-            ns.Print(name .. " is not in your bags.")
+            ns.Print((notInBags(ns.db.swapItem) or "Swap-in weapon") .. " is not in your bags.")
             Buttons.Sync() -- nothing was equipped: put the toggle back
         end
     elseif self:GetAttribute("text-back") == "" then
         ns.Print("No weapon to swap back to yet: set a Default weapon in /mcppal.")
         Buttons.Sync()
+    else -- went back: the weapon must still be in the bags
+        local back = ns.state.back.main or ns.db.defaultItem
+        if back and not ns.Items.InBags(back) then
+            ns.Print((notInBags(back) or "Your weapon") .. " is not in your bags.")
+            Buttons.Sync()
+        end
     end
 end
 
@@ -74,12 +84,12 @@ function Buttons.Create(parent)
     return frames
 end
 
-function Buttons.Sync()
-    ns.RunOutOfCombat("sync", function()
-        if not frames then return end
-        local back, swap = ns.state.back, frames.swap
-        swap:SetAttribute("text-mcp", ns.Logic.equipMacro(ns.db.swapItem))
-        swap:SetAttribute("text-back", ns.Logic.backMacro(back.main or ns.db.defaultItem, back.main and back.off) or "")
-        swap:SetAttribute("mcp-on", ns.state.onSwapIn or nil)
-    end)
+local function doSync()
+    if not frames then return end
+    local back, swap = ns.state.back, frames.swap
+    swap:SetAttribute("text-mcp", ns.Logic.equipMacro(ns.db.swapItem))
+    swap:SetAttribute("text-back", ns.Logic.backMacro(back.main or ns.db.defaultItem, back.main and back.off) or "")
+    swap:SetAttribute("mcp-on", ns.state.onSwapIn or nil)
 end
+
+function Buttons.Sync() ns.RunOutOfCombat("sync", doSync) end

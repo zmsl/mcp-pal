@@ -1,8 +1,16 @@
 -- Fake game API for the specs. Each spec dofile()s this, then loadfile()s the addon files.
-SECRET = {}
+-- A secret raises on any compare or arithmetic, like the client's, so a missing issecretvalue() fails the specs.
+SECRET = newproxy(true)
+do
+    local boom = function() error("attempt to compare or compute on a secret value", 2) end
+    local mt = getmetatable(SECRET)
+    for _, k in ipairs({ "__eq", "__lt", "__le", "__add", "__sub", "__mul", "__div", "__concat", "__unm", "__len" }) do
+        mt[k] = boom
+    end
+end
 StubGame = { inCombat = false, frames = {}, chat = {} }
 
-function issecretvalue(v) return v == SECRET end
+function issecretvalue(v) return rawequal(v, SECRET) end
 function InCombatLockdown() return StubGame.inCombat end
 
 local Frame = {}
@@ -92,7 +100,7 @@ StubGame.encounter = false
 StubGame.itemNames = {}
 
 local function tip(lines)
-    if lines == SECRET or lines == nil then return lines end
+    if lines == nil or rawequal(lines, SECRET) then return lines end
     local t = { lines = {} }
     for i, text in ipairs(lines) do t.lines[i] = { leftText = text } end
     return t
@@ -144,3 +152,4 @@ for _, n in ipairs({ "SetNumeric", "SetAutoFocus", "SetMinMaxValues", "SetValueS
     "SetNormalTexture", "SetMaxLetters", "SetWidth", "SetCursor" }) do
     Frame[n] = function() end
 end
+function wipe(t) for k in pairs(t) do t[k] = nil end return t end
