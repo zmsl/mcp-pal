@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Found icon</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: {{px}}; height: {{px}}">
+<svg viewBox="0 0 64 64" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: {{filter}}">
+<defs>
+<linearGradient id="gi-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4c2"></stop><stop offset="0.5" stop-color="#e8b84a"></stop><stop offset="1" stop-color="#8a5414"></stop></linearGradient>
+<linearGradient id="gi-dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2519"></stop><stop offset="1" stop-color="#0d0b07"></stop></linearGradient>
+<radialGradient id="gi-slate" cx="0.5" cy="0.35" r="0.75"><stop offset="0" stop-color="#454c5a"></stop><stop offset="1" stop-color="#12151b"></stop></radialGradient>
+<linearGradient id="gi-t-swap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f8fe6"></stop><stop offset="1" stop-color="#1b3a73"></stop></linearGradient>
+<linearGradient id="gi-t-mcp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e59a45"></stop><stop offset="1" stop-color="#7a3410"></stop></linearGradient>
+<linearGradient id="gi-t-battery" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5cc06a"></stop><stop offset="1" stop-color="#1c5527"></stop></linearGradient>
+<linearGradient id="gi-t-weapon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d8696"></stop><stop offset="1" stop-color="#2b313c"></stop></linearGradient>
+</defs>
+<sc-if value="{{isPlain}}" hint-placeholder-val="{{ true }}">
+<rect width="64" height="64" rx="6" fill="#000"></rect>
+<g transform="translate(6 6) scale(0.1015625)"><path d="{{d}}" fill="#fff"></path></g>
+</sc-if>
+<sc-if value="{{isGilded}}" hint-placeholder-val="{{ false }}">
+<rect x="1" y="1" width="62" height="62" rx="6" fill="url(#gi-dark)" stroke="#7a5d26" stroke-width="2"></rect>
+<g transform="translate(7 7) scale(0.09765625)"><path d="{{d}}" fill="url(#gi-gold)" stroke="#1c1203" stroke-width="14" stroke-linejoin="round" style="paint-order: stroke"></path></g>
+</sc-if>
+<sc-if value="{{isEngraved}}" hint-placeholder-val="{{ false }}">
+<rect width="64" height="64" rx="6" fill="url(#gi-slate)"></rect>
+<rect x="2" y="2" width="60" height="60" rx="5" fill="none" stroke="#000" stroke-opacity="0.55" stroke-width="2"></rect>
+<g transform="translate(7 8) scale(0.09765625)"><path d="{{d}}" fill="#000" fill-opacity="0.75"></path></g>
+<g transform="translate(7 7) scale(0.09765625)"><path d="{{d}}" fill="#ece4cf"></path></g>
+</sc-if>
+<sc-if value="{{isBadge}}" hint-placeholder-val="{{ false }}">
+<rect width="64" height="64" rx="12" fill="{{toneFill}}"></rect>
+<rect x="1" y="1" width="62" height="31" rx="11" fill="#fff" fill-opacity="0.12"></rect>
+<g transform="translate(8 9.5) scale(0.09375)"><path d="{{d}}" fill="#000" fill-opacity="0.45"></path></g>
+<g transform="translate(8 8) scale(0.09375)"><path d="{{d}}" fill="#fff"></path></g>
+</sc-if>
+</svg>
+<sc-if value="{{glow}}" hint-placeholder-val="{{ false }}">
+<svg viewBox="-12 -12 88 88" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; left: {{boltOffset}}; top: {{boltOffset}}; width: {{boltSize}}; height: {{boltSize}}; overflow: visible; filter: drop-shadow(0 0 3px #59c8ff) drop-shadow(0 0 6px #2f8fff)">
+<path d="{{bolt0}}" stroke="#59c8ff" stroke-width="3.5"><sc-if value="{{animate}}" hint-placeholder-val="{{ true }}"><animate attributeName="d" values="{{boltValues}}" dur="0.36s" repeatCount="indefinite"></animate></sc-if></path>
+<path d="{{bolt1}}" stroke="#ffffff" stroke-width="1.4"><sc-if value="{{animate}}" hint-placeholder-val="{{ true }}"><animate attributeName="d" values="{{boltValues2}}" dur="0.28s" repeatCount="indefinite"></animate></sc-if></path>
+</svg>
+</sc-if>
+<sc-if value="{{hasOverlay}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: Inter, system-ui, sans-serif; font-weight: 800; font-size: {{overlaySize}}; color: #ffffff; text-shadow: 0 1px 3px #000, 0 0 2px #000, 0 0 6px #000">{{overlay}}</div>
+</sc-if>
+<sc-if value="{{hasBadge}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; right: 4px; bottom: 2px; font-family: Inter, system-ui, sans-serif; font-weight: 700; font-size: {{badgeSize}}; color: #ffffff; text-shadow: 0 1px 2px #000, 0 0 2px #000">{{badge}}</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"icon":{"editor":"enum","options":["swap","mcp","battery","staff","mace","sword","axe","dagger","fist","polearm"],"default":"mcp"},"look":{"editor":"enum","options":["plain","gilded","engraved","badge"],"default":"engraved"},"size":{"editor":"int","default":96,"min":16,"max":200},"glow":{"editor":"boolean","default":false},"animate":{"editor":"boolean","default":true},"overlay":{"editor":null,"default":""},"dim":{"editor":"boolean","default":false},"badge":{"editor":null,"default":""},"$preview":{"width":96,"height":96}}'>
+class Component extends DCLogic {
+  // Shapes from game-icons.net (CC BY 3.0): switch-weapon, flanged-mace, flail by Delapouite; the rest by Lorc.
+  paths() { return __PATHS__; }
+  bolt(seed) {
+    const lo = -5, hi = 69, step = 6, pts = [];
+    const edge = (x0, y0, x1, y1, nx, ny) => {
+      const n = Math.round(Math.hypot(x1 - x0, y1 - y0) / step);
+      for (let i = 0; i < n; i++) {
+        const t = i / n, j = (((i * 7 + seed * 13) % 5) - 2) * 1.8 * (i % 2 ? 1 : -1);
+        pts.push([x0 + (x1 - x0) * t + nx * j, y0 + (y1 - y0) * t + ny * j]);
+      }
+    };
+    edge(lo, lo, hi, lo, 0, -1); edge(hi, lo, hi, hi, 1, 0); edge(hi, hi, lo, hi, 0, 1); edge(lo, hi, lo, lo, -1, 0);
+    return 'M' + pts.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L') + ' Z';
+  }
+  renderVals() {
+    const icon = this.props.icon ?? 'mcp', look = this.props.look ?? 'engraved', size = this.props.size ?? 96;
+    const badge = this.props.badge ?? '', overlay = this.props.overlay ?? '';
+    const tone = ['swap', 'mcp', 'battery'].includes(icon) ? icon : 'weapon';
+    const b = [this.bolt(1), this.bolt(2), this.bolt(3), this.bolt(4)], pad = (size * 12) / 64;
+    return {
+      px: size + 'px', d: this.paths()[icon],
+      isPlain: look === 'plain', isGilded: look === 'gilded', isEngraved: look === 'engraved', isBadge: look === 'badge',
+      toneFill: 'url(#gi-t-' + tone + ')',
+      glow: this.props.glow ?? false, animate: this.props.animate ?? true,
+      overlay, hasOverlay: overlay !== '', overlaySize: Math.round(size * 0.42) + 'px',
+      bolt0: b[0], bolt1: b[2],
+      boltValues: [b[0], b[1], b[2], b[3], b[0]].join(';'), boltValues2: [b[2], b[3], b[0], b[1], b[2]].join(';'),
+      boltOffset: -pad + 'px', boltSize: size + 2 * pad + 'px',
+      filter: this.props.dim ? 'grayscale(1) brightness(0.5)' : 'none',
+      badge, hasBadge: badge !== '', badgeSize: Math.max(10, Math.round(size * 0.26)) + 'px',
+    };
+  }
+}
+</script>
+</body>
+</html>

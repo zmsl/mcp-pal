@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aura icon</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: {{px}}; height: {{px}}; box-sizing: border-box; border-radius: 6px; border: 2px solid #3a3f4a; background: #23262e; box-shadow: {{shadow}}; display: flex; align-items: center; justify-content: center; font-family: Inter, system-ui, sans-serif">
+<svg viewBox="0 0 24 24" fill="none" stroke="#d8dce4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width: 66%; height: 66%; filter: {{filter}}">
+<sc-if value="{{isMace}}" hint-placeholder-val="{{ true }}">
+<path d="M4 20l9-9"></path><circle cx="15.5" cy="8.5" r="3.5"></circle><path d="M15.5 3.5v1.5M20.5 8.5H19M19 5l-1 1M12 5l1 1"></path>
+</sc-if>
+<sc-if value="{{isStaff}}" hint-placeholder-val="{{ false }}">
+<path d="M5 21L17 6"></path><circle cx="18.5" cy="4.5" r="2"></circle><path d="M8 17.5l2 1.5"></path>
+</sc-if>
+<sc-if value="{{isSwap}}" hint-placeholder-val="{{ false }}">
+<path d="M4 8h14M15 5l3 3-3 3"></path><path d="M20 16H6M9 13l-3 3 3 3"></path>
+</sc-if>
+<sc-if value="{{isBattery}}" hint-placeholder-val="{{ false }}">
+<rect x="7" y="4" width="10" height="17" rx="2"></rect><path d="M10 2.5h4"></path><path d="M13 8l-3 5h4l-3 5"></path>
+</sc-if>
+</svg>
+<sc-if value="{{hasOverlay}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: {{overlaySize}}; color: #ffffff; text-shadow: 0 1px 3px #000, 0 0 2px #000">{{overlay}}</div>
+</sc-if>
+<sc-if value="{{hasBadge}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; right: 3px; bottom: 1px; font-weight: 700; font-size: {{badgeSize}}; color: #ffffff; text-shadow: 0 1px 2px #000, 0 0 2px #000">{{badge}}</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"kind":{"editor":"enum","options":["mace","staff","swap","battery"],"default":"mace"},"size":{"editor":"int","default":96,"min":24,"max":160},"dim":{"editor":"boolean","default":false},"glow":{"editor":"boolean","default":false},"overlay":{"editor":null,"default":""},"badge":{"editor":null,"default":""},"$preview":{"width":96,"height":96}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const kind = this.props.kind ?? 'mace';
+    const size = this.props.size ?? 96;
+    const overlay = this.props.overlay ?? '';
+    const badge = this.props.badge ?? '';
+    return {
+      px: size + 'px',
+      isMace: kind === 'mace', isStaff: kind === 'staff', isSwap: kind === 'swap', isBattery: kind === 'battery',
+      filter: this.props.dim ? 'grayscale(1) brightness(0.45)' : 'none',
+      shadow: this.props.glow ? '0 0 0 2px #e0b44c, 0 0 16px rgba(224,180,76,0.65)' : 'none',
+      overlay, hasOverlay: overlay !== '', overlaySize: Math.round(size * 0.42) + 'px',
+      badge, hasBadge: badge !== '', badgeSize: Math.max(11, Math.round(size * 0.28)) + 'px',
+    };
+  }
+}
+</script>
+</body>
+</html>

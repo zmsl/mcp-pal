@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MCP Pal frame states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1280px; height: 780px; box-sizing: border-box; padding: 40px; background: #0f1115; color: #e8e6e1; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 800">MCP Pal · the frame in play</h1>
+<p style="margin: 0 0 20px; font-size: 15px; line-height: 22px; color: #a3a9b4; max-width: 1100px">Option A as its own addon, shown in the Engraved style (switch styles on this board): the centre shows your weapon’s type (here a staff, then the Pummeler). The animated electric border marks the next click, only in boss fights by default. Unlock in settings to drag it; it never moves in combat.</p>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{states}}" as="s" hint-placeholder-count="5">
+<div style="background: #1b1e25; border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #a3a9b4">{{s.name}}</div>
+<div style="height: 120px; display: flex; align-items: center; justify-content: center">
+<div style="position: relative; display: flex; align-items: center; gap: 10px; padding: 14px 12px; border-radius: 8px; border: {{s.frameBorder}}">
+<sc-if value="{{s.unlocked}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 50%; top: -11px; transform: translateX(-50%); white-space: nowrap; font-size: 11px; font-weight: 600; color: #0f1115; background: #e0b44c; border-radius: 4px; padding: 2px 6px">MCP Pal · drag to move</div>
+</sc-if>
+<dc-import name="GiIcon" look="{{look}}" icon="swap" size="{{ 32 }}" glow="{{s.swapGlow}}" dim="{{s.swapDim}}" hint-size="32px,32px"></dc-import>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 7px">
+<dc-import name="GiIcon" look="{{look}}" icon="{{s.hero}}" size="{{ 56 }}" glow="{{s.heroGlow}}" overlay="{{s.heroOverlay}}" hint-size="56px,56px"></dc-import>
+<div style="display: flex; gap: 5px">
+<sc-for list="{{s.pips}}" as="p" hint-placeholder-count="3">
+<div style="width: 9px; height: 9px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #e0b44c; background: {{p.fill}}"></div>
+</sc-for>
+</div>
+</div>
+<dc-import name="GiIcon" look="{{look}}" icon="battery" size="{{ 32 }}" badge="20" hint-size="32px,32px"></dc-import>
+</div>
+</div>
+<div style="font-size: 13px; line-height: 19px; color: #d3d6dc">{{s.note}}</div>
+</div>
+</sc-for>
+</div>
+<div style="margin-top: 20px; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #a3a9b4">Hover tooltips</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{tips}}" as="t" hint-placeholder-count="3">
+<div style="background: #1b1e25; border-radius: 10px; padding: 18px; display: flex; gap: 14px; align-items: flex-start">
+<dc-import name="GiIcon" look="{{look}}" icon="{{t.kind}}" size="{{ 40 }}" badge="{{t.badge}}" hint-size="40px,40px"></dc-import>
+<div style="flex: 1; background: #0b0f19; border: 1px solid #4a5568; border-radius: 4px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 18px">
+<div style="font-size: 14px; font-weight: 600; color: {{t.titleColor}}">{{t.title}}</div>
+<sc-for list="{{t.lines}}" as="l" hint-placeholder-count="2">
+<div style="color: #e8e6e1">{{l.text}}</div>
+</sc-for>
+<div style="color: #9aa3b2">{{t.macro}}</div>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"look":{"editor":"enum","options":["plain","gilded","engraved","badge"],"default":"engraved"},"$preview":{"width":1280,"height":780}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const look = this.props.look ?? 'engraved';
+    const pips = (n) => [0, 1, 2].map((i) => ({ fill: i < n ? '#e0b44c' : 'transparent' }));
+    const plain = '1px solid transparent';
+    const base = { swapGlow: false, swapDim: false, heroGlow: false, heroOverlay: '', unlocked: false, frameBorder: plain };
+    return {
+      look,
+      states: [
+        { ...base, name: 'Staff equipped', hero: 'staff', swapGlow: true, pips: pips(3), note: 'Swap glows: click to equip the Pummeler.' },
+        { ...base, name: 'Pummeler ready', hero: 'mcp', heroGlow: true, pips: pips(3), note: 'Centre glows: click for Haste.' },
+        { ...base, name: 'Haste active', hero: 'mcp', heroOverlay: '18', swapDim: true, pips: pips(2), note: 'Seconds left on the centre. Swap greyed.' },
+        { ...base, name: 'Buff over', hero: 'mcp', swapGlow: true, pips: pips(2), note: 'Swap glows: click to go back.' },
+        { ...base, name: 'Unlocked', hero: 'staff', unlocked: true, frameBorder: '1px dashed #e0b44c', pips: pips(3), note: 'Out of combat only. Lock again in settings.' },
+      ],
+      tips: [
+        { kind: 'swap', badge: '', title: 'Swap weapon', titleColor: '#ffffff', lines: [{ text: 'Click: equip Manual Crowd Pummeler' }, { text: 'Next click: back to your staff' }], macro: 'Macro: /click MCPPalSwap' },
+        { kind: 'mcp', badge: '', title: 'Manual Crowd Pummeler', titleColor: '#4a9eff', lines: [{ text: '2 Charges' }, { text: 'Click: Haste, +50% attack speed for 30 sec' }], macro: 'Macro: /click MCPPalUse' },
+        { kind: 'battery', badge: '20', title: '9-60 Battery Pack', titleColor: '#4ade80', lines: [{ text: '20 in your bags' }, { text: 'Click: restore 3 charges' }], macro: 'Macro: /click MCPPalBattery' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

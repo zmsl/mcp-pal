@@ -137,6 +137,31 @@ Settings changed in combat apply when combat ends (button attributes cannot chan
 - Engraved is the default style. English only. `/mcppal` slash command opens the settings.
 - Battery item ID is fixed (274048), not a setting.
 
+## Answers to the builder check (my calls unless marked)
+
+1. **"The Pummeler" is the Swap-in weapon setting** (default 9449). Charges, pips, countdown, border rules and "save
+   back when it is not equipped" all key on that item ID. Charge text is read the same way for any item. Only item 9449
+   gets the flanged-mace shape; any other swap-in gets the shape of its weapon type.
+2. **"Back"** is whatever was in the main hand and off hand, seen out of combat while the swap-in was not equipped.
+   Default weapon is a main hand only, used only when nothing has been seen yet (e.g. login with the Pummeler on); then no
+   off hand is restored. Two-handers need nothing special: `/equip` replaces both hands. If a back item is no longer in
+   the bags, the click does what the game does (nothing) and, out of combat, prints the reason in chat.
+3. **Greyed is cosmetic.** A greyed Swap or Battery still acts on click, as in the aura (no gate in the snippet).
+4. **The 30 s countdown** starts on a Use click (mouse or macro) only while the swap-in is equipped and its charges are
+   above 0 or unknown. "Used since equipping" resets each time the swap-in is equipped. Neither survives /reload or
+   relog (the aura behaves the same; the buff is gone after 30 s anyway).
+5. **Mock-ups** are in `docs/design/mockups/` (design-canvas HTML: open them in a browser, or read the inline styles for
+   sizes and colours): Frame states (`PalFrame`), Settings panel (`PalSettings`), Display styles (`FoundIcons`), and the
+   icon treatments (`GiIcon`). `docs/design/icon-treatments.png` is a rendered sheet. Frame sizes: centre 56 px, Swap
+   and Battery 32 px, 6-10 px gaps. The Game icons swap icon is file ID 638663 (`inv_pet_swappet`), as in the aura.
+6. **CurseForge target:** TOC `## Interface: 16001`; upload as game version "1.60.1", game version type 88568 (WoW
+   Forever), as Hekili's `tools/cf_upload.py` does.
+7. **Release tools:** copy Hekili's `check_package.sh`, `release_notes.py` and `cf_upload.py`, trimmed to one addon.
+   `ANTHROPIC_API_KEY` is optional: without it the notes are the commit subjects since the previous tag.
+8. **Art:** the game-icons.net SVGs are in `art/game-icons/` with `CREDITS.txt`, and `art/gi_build.py` plus
+   `art/GiIcon.tpl.html` hold the four treatments to port to the TGA renderer. CC BY 3.0 needs only attribution (in the
+   addon folder, README and CurseForge description); CurseForge allows CC BY assets.
+
 ## Left to the builder
 
 File layout, the exact settings-panel code, texture sizes beyond 64×64, the stub API shape for tests, and CI tool

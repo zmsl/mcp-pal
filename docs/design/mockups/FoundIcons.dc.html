@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Found icons</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1280px; height: 1200px; box-sizing: border-box; padding: 40px; background: #0f1115; color: #e8e6e1; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 28px; font-weight: 800">Display styles · five Icon style options</h1>
+<p style="margin: 0; font-size: 15px; line-height: 22px; color: #a3a9b4; max-width: 1160px">Real icons from game-icons.net (free under CC BY 3.0: credit the artists, Lorc and Delapouite, in the addon). One consistent family covers everything: the Pummeler (flanged mace), Swap (sword ↔ axe), Battery and every weapon type. Each row is one choice of the Icon style setting; Engraved is the default.</p>
+</div>
+<div style="background: #1b1e25; border-radius: 10px; padding: 18px 22px; display: flex; align-items: center; gap: 28px">
+<div style="width: 200px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 18px; font-weight: 800">Game icons</span>
+<span style="font-size: 13px; line-height: 18px; color: #a3a9b4">The items’ own in-game icons; the centre shows your real weapon.</span>
+</div>
+<div style="display: flex; align-items: center; gap: 6px; padding: 18px; background: #0b0d11; border-radius: 8px">
+<dc-import name="Icon" kind="swap" size="{{ 32 }}" hint-size="32px,32px"></dc-import>
+<dc-import name="Icon" kind="mace" size="{{ 56 }}" glow="{{ true }}" hint-size="56px,56px"></dc-import>
+<dc-import name="Icon" kind="battery" size="{{ 32 }}" badge="2" hint-size="32px,32px"></dc-import>
+</div>
+<div style="display: flex; align-items: center; gap: 10px">
+<dc-import name="Icon" kind="staff" size="{{ 44 }}" hint-size="44px,44px"></dc-import>
+<dc-import name="Icon" kind="mace" size="{{ 44 }}" hint-size="44px,44px"></dc-import>
+<span style="font-size: 13px; color: #a3a9b4; margin-left: 6px">Any weapon: its own icon</span>
+</div>
+</div>
+<sc-for list="{{looks}}" as="l" hint-placeholder-count="4">
+<div style="background: #1b1e25; border-radius: 10px; padding: 18px 22px; display: flex; align-items: center; gap: 28px">
+<div style="width: 200px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 18px; font-weight: 800">{{l.name}}</span>
+<span style="font-size: 13px; line-height: 18px; color: #a3a9b4">{{l.desc}}</span>
+</div>
+<div style="display: flex; align-items: center; gap: 6px; padding: 18px; background: #0b0d11; border-radius: 8px">
+<dc-import name="GiIcon" icon="swap" look="{{l.id}}" size="{{ 32 }}" hint-size="32px,32px"></dc-import>
+<dc-import name="GiIcon" icon="mcp" look="{{l.id}}" size="{{ 56 }}" glow="{{ true }}" hint-size="56px,56px"></dc-import>
+<dc-import name="GiIcon" icon="battery" look="{{l.id}}" size="{{ 32 }}" badge="2" hint-size="32px,32px"></dc-import>
+</div>
+<div style="display: flex; align-items: center; gap: 10px">
+<dc-import name="GiIcon" icon="staff" look="{{l.id}}" size="{{ 44 }}" hint-size="44px,44px"></dc-import>
+<dc-import name="GiIcon" icon="mace" look="{{l.id}}" size="{{ 44 }}" hint-size="44px,44px"></dc-import>
+<dc-import name="GiIcon" icon="sword" look="{{l.id}}" size="{{ 44 }}" hint-size="44px,44px"></dc-import>
+<dc-import name="GiIcon" icon="axe" look="{{l.id}}" size="{{ 44 }}" hint-size="44px,44px"></dc-import>
+<dc-import name="GiIcon" icon="dagger" look="{{l.id}}" size="{{ 44 }}" hint-size="44px,44px"></dc-import>
+<dc-import name="GiIcon" icon="fist" look="{{l.id}}" size="{{ 44 }}" hint-size="44px,44px"></dc-import>
+<dc-import name="GiIcon" icon="polearm" look="{{l.id}}" size="{{ 44 }}" hint-size="44px,44px"></dc-import>
+</div>
+</div>
+</sc-for>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; font-size: 13px; line-height: 19px; color: #c3c8d1">
+<div style="background: #1b1e25; border-radius: 10px; padding: 16px 20px"><div style="font-size: 15px; font-weight: 700; color: #e8e6e1; margin-bottom: 6px">Other free sets worth a look</div>Fantasy Icons Ink by comigo (itch.io, CC0, hand-inked SVGs). Fantasy RPG Icons by drummyfish (OpenGameArt, CC0, painted). Both are smaller sets: no battery or swap, so we would mix families.</div>
+<div style="background: #1b1e25; border-radius: 10px; padding: 16px 20px"><div style="font-size: 15px; font-weight: 700; color: #e8e6e1; margin-bottom: 6px">Inspiration, not for copying</div>Addon icon packs on CurseForge such as Simpy’s Styled Interface Icons and JiberishUI Icons: dark, square-bordered tiles that sit well in ElvUI-style interfaces. Closest to “Engraved” above.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      looks: [
+        { id: 'plain', name: 'Plain', desc: 'White on black, as the site ships them. Boldest at small sizes.' },
+        { id: 'gilded', name: 'Gilded', desc: 'Gold glyph, dark tile, bronze rim. Feels like a Blizzard button.' },
+        { id: 'engraved', name: 'Engraved (default)', desc: 'Ivory glyph cut into a slate tile. Quiet; fits most UIs.' },
+        { id: 'badge', name: 'Coloured badge', desc: 'One colour per job: blue swap, amber Pummeler, green battery.' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>
