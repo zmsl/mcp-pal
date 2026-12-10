@@ -7,6 +7,7 @@ for _, f in ipairs({ "Logic", "Items", "Icons", "Buttons", "Frame", "Settings" }
 end
 
 local syncs
+local function has(t, v) for _, x in ipairs(t) do if x == v then return true end end end
 local function setup()
     StubGame.inCombat, StubGame.cursor, StubGame.openedCategory = false, nil, nil
     ns.db = ns.LoadDB(nil)
@@ -35,14 +36,18 @@ describe("SetItem", function()
         assert.equal(9449, ns.db.swapItem)
         assert.is_nil(ns.db.defaultItem)
     end)
-    it("in combat stores at once and syncs after combat", function()
+    it("in combat stores at once, queues a sync, and syncs only after combat", function()
+        local keys, real = {}, ns.RunOutOfCombat
+        ns.RunOutOfCombat = function(key, fn) keys[#keys + 1] = key; return real(key, fn) end
         StubGame.inCombat = true
         ns.Settings.SetItem("swapItem", 555)
+        ns.RunOutOfCombat = real
         assert.equal(555, ns.db.swapItem)
+        assert.is_true(has(keys, "sync"))
         assert.equal(0, syncs)
         StubGame.inCombat = false
         hub:Fire("PLAYER_REGEN_ENABLED")
-        assert.is_true(syncs >= 1) -- Core's own regen refresh also syncs
+        assert.is_true(syncs >= 1)
     end)
 end)
 
