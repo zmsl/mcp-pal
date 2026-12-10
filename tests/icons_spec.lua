@@ -1,0 +1,18 @@
+dofile("tests/wow_stub.lua")
+local ns = {}
+loadfile("src/MCPPal/Icons.lua")("MCPPal", ns)
+
+describe("Icons.Texture", function()
+    it("builds the media path", function()
+        assert.equal("Interface\\AddOns\\MCPPal\\Media\\engraved\\mcp", ns.Icons.Texture("engraved", "mcp"))
+    end)
+    it("is nil for the game style or no shape", function()
+        assert.is_nil(ns.Icons.Texture("game", "mcp"))
+        assert.is_nil(ns.Icons.Texture("plain", nil))
+    end)
+    it("exposes the swap icon id and border sheet", function()
+        assert.equal(638663, ns.Icons.SWAP_GAME)
+        assert.equal("Interface\\AddOns\\MCPPal\\Media\\border", ns.Icons.BORDER)
+        assert.equal(4, ns.Icons.BORDER_FRAMES)
+    end)
+end)

@@ -4,8 +4,10 @@
 ## Author: zmsl
 ## Version: @project-version@
 ## SavedVariablesPerCharacter: MCPPalDB
+## IconTexture: Interface\AddOns\MCPPal\Media\engraved\mcp
 
 Core.lua
 Logic.lua
 Items.lua
+Icons.lua
 Buttons.lua

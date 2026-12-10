@@ -1,0 +1,8 @@
+Icons from game-icons.net by Lorc and Delapouite, CC BY 3.0.
+https://game-icons.net, https://creativecommons.org/licenses/by/3.0/
+
+Authors per icon:
+  Delapouite: switch-weapon (swap), flanged-mace (Manual Crowd Pummeler)
+  Lorc: batteries (battery), wizard-staff, spiked-mace, broadsword, battle-axe, plain-dagger, punch (fist), halberd (polearm)
+
+The icons were recoloured and framed in four treatments (plain, gilded, engraved, badge).

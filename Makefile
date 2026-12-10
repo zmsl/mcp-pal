@@ -20,6 +20,6 @@ tools-test:
 
 check: lint test tools-test
 
-# Task 4 fills this in.
+
 icons:
-	@echo "icons: not yet implemented"; exit 1
+	$(PY) art/render_icons.py
