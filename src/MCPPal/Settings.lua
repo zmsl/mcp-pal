@@ -283,6 +283,7 @@ local function build()
 
     w.gap(16)
     w.section("Glow")
+    local combat = w.check("In combat only", "combatOnly", refresh)
     local boss = w.check("Boss fights only", "bossOnly", refresh)
 
     w.gap(16)
@@ -303,6 +304,7 @@ local function build()
         lock:SetChecked(ns.db.locked)
         anim:SetChecked(ns.db.animate)
         boss:SetChecked(ns.db.bossOnly)
+        combat:SetChecked(ns.db.combatOnly)
         scale:SetValue(math.floor(ns.db.scale * 100 + 0.5))
         opacity:SetValue(math.floor(ns.db.alpha * 100 + 0.5))
         styles.paint()
@@ -326,6 +328,10 @@ local function status()
     ns.Print(("main hand %s, swap-in %s, equipped %s, charges %s (read now: %s), cooldown %s"):format(
         tostring(I.MainHand()), tostring(ns.db.swapItem), tostring(st.onSwapIn), tostring(st.charges),
         tostring(I.ReadCharges(ns.db.swapItem)), tostring((I.UseCooldown()))))
+    local P = ns.Frame.parts
+    ns.Print(("glow: combat %s (only %s), boss %s (only %s), used %s; use border %s, swap border %s"):format(
+        tostring(st.combat), tostring(ns.db.combatOnly), tostring(st.boss), tostring(ns.db.bossOnly),
+        tostring(st.usedSinceEquip), tostring(P and P.useBorder:IsShown()), tostring(P and P.swapBorder:IsShown())))
 end
 
 SlashCmdList["MCPPAL"] = function(msg)

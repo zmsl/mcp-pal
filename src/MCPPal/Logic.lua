@@ -60,7 +60,7 @@ function Logic.startsCountdown(onSwapIn, charges)
 end
 
 function Logic.borders(s)
-    local allowed = not s.bossOnly or s.boss == true
+    local allowed = (not s.bossOnly or s.boss == true) and (not s.combatOnly or s.combat == true)
     local has = s.charges == nil or s.charges > 0
     local useGlow = allowed and s.onSwapIn and not s.usedSinceEquip and has
     local swapGlow = allowed and ((not s.onSwapIn and has) or (s.onSwapIn and s.usedSinceEquip and s.left <= 0))

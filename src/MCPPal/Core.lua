@@ -2,11 +2,13 @@
 local addonName, ns = ...
 
 ns.DEFAULTS = {
-    version = 1, locked = true, scale = 1, alpha = 1, style = "engraved", animate = true, bossOnly = true,
+    version = 1, locked = true, scale = 1, alpha = 1, style = "engraved", animate = true,
+    bossOnly = true, combatOnly = true,
     swapItem = 9449, defaultItem = nil, chargeStyle = "bar", point = { "CENTER", "CENTER", 0, -180 },
 }
 
-ns.state = { onSwapIn = false, usedAt = nil, usedSinceEquip = false, charges = nil, back = {}, boss = nil }
+ns.state = { onSwapIn = false, usedAt = nil, usedSinceEquip = false, charges = nil, back = {}, boss = nil,
+    combat = false }
 
 local STYLES = { game = true, plain = true, gilded = true, engraved = true, badge = true }
 
@@ -105,6 +107,12 @@ ns.On("UNIT_INVENTORY_CHANGED", function(unit)
     if not issecretvalue(unit) and unit == "player" then refreshAll() end
 end)
 ns.On("BAG_UPDATE_COOLDOWN", function() if ns.Frame then ns.Frame.Refresh() end end)
+-- combat edges from the events, not InCombatLockdown(): lockdown is not yet set inside REGEN_DISABLED
+ns.On("PLAYER_REGEN_DISABLED", function()
+    ns.state.combat = true
+    if ns.Frame then ns.Frame.Refresh() end
+end)
+ns.On("PLAYER_REGEN_ENABLED", function() ns.state.combat = false end) -- before the refreshAll below
 for _, e in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "ENCOUNTER_START", "ENCOUNTER_END",
     "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD" }) do
     ns.On(e, refreshAll)

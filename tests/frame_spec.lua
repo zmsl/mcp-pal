@@ -15,7 +15,7 @@ local function setup()
     StubGame.itemNames = { [PUMMELER] = "Manual Crowd Pummeler", [1234] = "Old Staff" }
     StubGame.encounter = false
     ns.state.onSwapIn, ns.state.usedAt, ns.state.usedSinceEquip = false, nil, false
-    ns.state.charges, ns.state.back, ns.state.boss = nil, {}, nil
+    ns.state.charges, ns.state.back, ns.state.boss, ns.state.combat = nil, {}, nil, true
     ns.db = ns.LoadDB(nil)
     hub:Fire("ADDON_LOADED", "Other")
     P = ns.Frame.Create()
@@ -153,6 +153,21 @@ describe("borders", function()
         ns.Frame.Refresh()
         assert.is_true(P.swapBorder.shown)
         assert.is_false(P.useBorder.shown)
+    end)
+    it("combat only: the glow follows the combat events", function()
+        StubGame.encounter = true -- the Pummeler is in the bags (empty slot): Swap is the button that glows
+        hub:Fire("PLAYER_REGEN_ENABLED")
+        assert.is_false(ns.state.combat)
+        assert.is_false(P.swapBorder.shown)
+        hub:Fire("PLAYER_REGEN_DISABLED")
+        assert.is_true(ns.state.combat)
+        assert.is_true(P.swapBorder.shown)
+    end)
+    it("with both options off it glows out of combat and outside boss fights", function()
+        ns.db.combatOnly, ns.db.bossOnly = false, false
+        ns.state.combat, ns.state.onSwapIn, ns.state.charges = false, true, 3
+        ns.Frame.Refresh()
+        assert.is_true(P.useBorder.shown)
     end)
 end)
 

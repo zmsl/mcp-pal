@@ -71,7 +71,8 @@ end)
 
 describe("borders", function()
     local function b(t) return L.borders(t) end
-    local ready = { onSwapIn = true, usedSinceEquip = false, charges = 3, left = 0, boss = true, bossOnly = true }
+    local ready = { onSwapIn = true, usedSinceEquip = false, charges = 3, left = 0, boss = true, bossOnly = true,
+        combat = true, combatOnly = true }
     local function with(t)
         local c = {}
         for k, v in pairs(ready) do c[k] = v end
@@ -107,6 +108,16 @@ describe("borders", function()
     it("boss only off ignores boss", function()
         local u, s = b(with({ boss = "nil", bossOnly = false }))
         assert.is_true(u) assert.is_false(s)
+    end)
+    it("combat only out of combat glows nothing", function()
+        local u, s = b(with({ combat = false }))
+        assert.is_false(u) assert.is_false(s)
+        u, s = b(with({ combat = false, onSwapIn = false }))
+        assert.is_false(u) assert.is_false(s)
+    end)
+    it("combat only off glows out of combat", function()
+        local u = b(with({ combat = false, combatOnly = false }))
+        assert.is_true(u)
     end)
 end)
 

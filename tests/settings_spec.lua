@@ -84,7 +84,9 @@ describe("panel", function()
         ns.state.onSwapIn, ns.state.charges = true, nil
         SlashCmdList.MCPPAL(" Status")
         assert.is_nil(StubGame.openedCategory)
-        assert.truthy(StubGame.chat[#StubGame.chat]:find("swap-in 9449, equipped true, charges nil", 1, true))
+        assert.truthy(StubGame.chat[#StubGame.chat - 1]:find("swap-in 9449, equipped true, charges nil", 1, true))
+        local glow = StubGame.chat[#StubGame.chat]
+        assert.truthy(glow:find("glow: combat false (only true), boss false (only true)", 1, true))
     end)
     it("a dragged item sets the slot and clears the cursor", function()
         StubGame.cursor = { "item", 1234 }

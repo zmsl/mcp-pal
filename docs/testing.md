@@ -19,6 +19,7 @@ Run with restrictions forced (the addon-restriction CVars on), on a character wi
 - [ ] Cooldown swipe on the Pummeler icon: equip it out of combat, a 30 s swipe; press Use, a swipe matching the game's cooldown (about 3 min); swap away and back mid-cooldown, the longer one shows. Repeat in combat with restrictions forced.
 - [ ] Opacity: drag to 0%, the frame vanishes but clicks and `/click` macros still work; 50% fades it evenly; survives `/reload`.
 - [ ] Settings panel (`/mcppal`): matches the design canvas (sections Frame, Look, Glow, Weapons, Macros; label column; picture tiles for style and charges); scrolls to the macros; nothing clipped at the right edge; tiles, sliders, slots and × all work.
+- [ ] Glow: with In combat only and Boss fights only both unticked, Swap glows (Pummeler in bags) and Use glows (Pummeler equipped, unused) out of combat. With In combat only ticked, the glow appears on pulling a mob and goes on leaving combat. `/mcppal status` second line shows the glow inputs.
 - [ ] Charge pips and the pips/outline look.
 
 ## Border

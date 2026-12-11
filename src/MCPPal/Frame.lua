@@ -227,6 +227,7 @@ function Frame.Refresh()
     end
 
     borderState.bossOnly, borderState.boss, borderState.onSwapIn = db.bossOnly, st.boss, st.onSwapIn
+    borderState.combatOnly, borderState.combat = db.combatOnly, st.combat
     borderState.usedSinceEquip, borderState.charges, borderState.left = st.usedSinceEquip, st.charges, left
     local useGlow, swapGlow = ns.Logic.borders(borderState)
     setBorder(P.useBorder, useGlow, db.animate)
