@@ -2,7 +2,7 @@
 local addonName, ns = ...
 
 ns.DEFAULTS = {
-    version = 1, locked = true, scale = 1, style = "engraved", animate = true, bossOnly = true,
+    version = 1, locked = true, scale = 1, alpha = 1, style = "engraved", animate = true, bossOnly = true,
     swapItem = 9449, defaultItem = nil, chargeStyle = "bar", point = { "CENTER", "CENTER", 0, -180 },
 }
 
@@ -23,6 +23,8 @@ function ns.LoadDB(saved)
     if db.chargeStyle ~= "pips" then db.chargeStyle = "bar" end
     if type(db.scale) ~= "number" then db.scale = 1 end
     db.scale = math.min(2, math.max(0.5, db.scale))
+    if type(db.alpha) ~= "number" then db.alpha = 1 end
+    db.alpha = math.min(1, math.max(0, db.alpha))
     if not positiveInt(db.swapItem) then db.swapItem = ns.DEFAULTS.swapItem end
     if not positiveInt(db.defaultItem) then db.defaultItem = nil end
     return db

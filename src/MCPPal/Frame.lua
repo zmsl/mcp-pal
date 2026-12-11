@@ -243,6 +243,7 @@ end
 local function applyLayout()
     local db, f = ns.db, P.frame
     f:SetScale(db.scale)
+    f:SetAlpha(db.alpha)
     f:ClearAllPoints()
     f:SetPoint(db.point[1], UIParent, db.point[2], db.point[3], db.point[4])
     f:EnableMouse(not db.locked)

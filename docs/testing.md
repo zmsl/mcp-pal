@@ -17,6 +17,7 @@ Run with restrictions forced (the addon-restriction CVars on), on a character wi
 - [ ] In combat with restrictions forced: swap in, press Use: does the countdown start and the Swap button grey?
 - [ ] Use that fails (cooldown or GCD): the countdown does not start (or restarts correctly).
 - [ ] Cooldown swipe on the Pummeler icon: equip it out of combat, a 30 s swipe; press Use, a swipe matching the game's cooldown (about 3 min); swap away and back mid-cooldown, the longer one shows. Repeat in combat with restrictions forced.
+- [ ] Opacity: drag to 0%, the frame vanishes but clicks and `/click` macros still work; 50% fades it evenly; survives `/reload`.
 - [ ] Charge pips and the pips/outline look.
 
 ## Border

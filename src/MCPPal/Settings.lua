@@ -134,12 +134,29 @@ local function build()
     end)
     Settings_.scale = s
 
-    label(p, "Icon style", 16, -146)
+    label(p, "Opacity", 16, -142)
+    local op = CreateFrame("Slider", "MCPPalOpacity", p, "OptionsSliderTemplate")
+    op:SetPoint("TOPLEFT", 170, -142)
+    op:SetWidth(200)
+    op:SetMinMaxValues(0, 100)
+    op:SetValueStep(5)
+    op:SetObeyStepOnDrag(true)
+    local opct = label(p, "", 380, -142)
+    op:SetScript("OnValueChanged", function(_, v)
+        opct:SetText(v .. "%")
+        ns.db.alpha = v / 100
+        layout()
+    end)
+    Settings_.opacity = op
+    label(p, "At 0% the frame is invisible but still works: clicks and /click macros go through.", 16, -164,
+        "GameFontDisableSmall")
+
+    label(p, "Icon style", 16, -184)
     local radios = {}
     for i, st in ipairs(STYLES) do
         local r = CreateFrame("CheckButton", nil, p, "UIRadioButtonTemplate")
-        r:SetPoint("TOPLEFT", 16 + (i - 1) * 120, -168)
-        label(p, st[2], 40 + (i - 1) * 120, -172)
+        r:SetPoint("TOPLEFT", 16 + (i - 1) * 120, -206)
+        label(p, st[2], 40 + (i - 1) * 120, -210)
         r:SetScript("OnClick", function()
             ns.db.style = st[1]
             for _, o in ipairs(radios) do o.btn:SetChecked(o.key == st[1]) end
@@ -147,15 +164,15 @@ local function build()
         end)
         radios[i] = { btn = r, key = st[1] }
     end
-    label(p, "Game icons uses the items' own icons; the others draw MCP Pal's icon set.", 16, -198,
+    label(p, "Game icons uses the items' own icons; the others draw MCP Pal's icon set.", 16, -236,
         "GameFontDisableSmall")
-    local anim = checkbox(p, "Animated border", -222, "animate", refresh)
-    label(p, "Charges", 230, -226)
+    local anim = checkbox(p, "Animated border", -260, "animate", refresh)
+    label(p, "Charges", 230, -264)
     local chargeRadios = {}
     for i, o in ipairs({ { "bar", "Bar" }, { "pips", "Pips" } }) do
         local r = CreateFrame("CheckButton", nil, p, "UIRadioButtonTemplate")
-        r:SetPoint("TOPLEFT", 290 + (i - 1) * 80, -222)
-        label(p, o[2], 314 + (i - 1) * 80, -226)
+        r:SetPoint("TOPLEFT", 290 + (i - 1) * 80, -260)
+        label(p, o[2], 314 + (i - 1) * 80, -264)
         r:SetScript("OnClick", function()
             ns.db.chargeStyle = o[1]
             for _, c in ipairs(chargeRadios) do c.btn:SetChecked(c.key == o[1]) end
@@ -166,22 +183,22 @@ local function build()
     Settings_.chargeRadios = chargeRadios
     local reset = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
     reset:SetSize(120, 24)
-    reset:SetPoint("TOPLEFT", 16, -252)
+    reset:SetPoint("TOPLEFT", 16, -290)
     reset:SetText("Reset position")
     reset:SetScript("OnClick", function() ns.Frame.ResetPosition() end)
 
-    header(p, "GLOW", -292)
-    local boss = checkbox(p, "Glow only in boss fights", -318, "bossOnly", refresh)
+    header(p, "GLOW", -330)
+    local boss = checkbox(p, "Glow only in boss fights", -356, "bossOnly", refresh)
 
-    header(p, "WEAPONS", -358)
-    itemSlot(p, "swapItem", "Swap-in weapon", -384)
-    itemSlot(p, "defaultItem", "Default weapon", -448)
+    header(p, "WEAPONS", -396)
+    itemSlot(p, "swapItem", "Swap-in weapon", -422)
+    itemSlot(p, "defaultItem", "Default weapon", -486)
     label(p, "Drag a weapon from your bags onto a slot, or type its item ID. The default weapon is only used until "
-        .. "MCP Pal has seen you wield another weapon.", 16, -510, "GameFontDisableSmall")
+        .. "MCP Pal has seen you wield another weapon.", 16, -548, "GameFontDisableSmall")
 
-    header(p, "MACROS FOR YOUR BARS", -548)
-    label(p, "Use: /click MCPPalUse   Swap: /click MCPPalSwap   Battery: /click MCPPalBattery", 16, -574)
-    label(p, "Icons from game-icons.net by Lorc and Delapouite, CC BY 3.0.", 16, -610, "GameFontDisableSmall")
+    header(p, "MACROS FOR YOUR BARS", -586)
+    label(p, "Use: /click MCPPalUse   Swap: /click MCPPalSwap   Battery: /click MCPPalBattery", 16, -612)
+    label(p, "Icons from game-icons.net by Lorc and Delapouite, CC BY 3.0.", 16, -648, "GameFontDisableSmall")
 
     -- re-read the db every time the panel opens
     p:SetScript("OnShow", function()
@@ -189,6 +206,7 @@ local function build()
         anim:SetChecked(ns.db.animate)
         boss:SetChecked(ns.db.bossOnly)
         s:SetValue(math.floor(ns.db.scale * 100 + 0.5))
+        op:SetValue(math.floor(ns.db.alpha * 100 + 0.5))
         for _, o in ipairs(radios) do o.btn:SetChecked(o.key == ns.db.style) end
         for _, o in ipairs(chargeRadios) do o.btn:SetChecked(o.key == ns.db.chargeStyle) end
         for _, slot in pairs(Settings_.slots) do slot.Update() end

@@ -51,6 +51,7 @@ function Frame:Hide() self.shown = false end
 function Frame:SetShown(v) self.shown = v and true or false end
 function Frame:IsShown() return self.shown end
 function Frame:SetScale(v) self.scale = v end
+function Frame:SetAlpha(v) self.alpha = v end
 function Frame:SetPoint(...) self.point = { ... } end
 function Frame:GetPoint() return unpack(self.point) end
 function Frame.GetFrameLevel() return 1 end
