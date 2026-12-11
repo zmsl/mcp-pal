@@ -150,6 +150,20 @@ local function build()
     label(p, "Game icons uses the items' own icons; the others draw MCP Pal's icon set.", 16, -198,
         "GameFontDisableSmall")
     local anim = checkbox(p, "Animated border", -222, "animate", refresh)
+    label(p, "Charges", 230, -226)
+    local chargeRadios = {}
+    for i, o in ipairs({ { "bar", "Bar" }, { "pips", "Pips" } }) do
+        local r = CreateFrame("CheckButton", nil, p, "UIRadioButtonTemplate")
+        r:SetPoint("TOPLEFT", 290 + (i - 1) * 80, -222)
+        label(p, o[2], 314 + (i - 1) * 80, -226)
+        r:SetScript("OnClick", function()
+            ns.db.chargeStyle = o[1]
+            for _, c in ipairs(chargeRadios) do c.btn:SetChecked(c.key == o[1]) end
+            refresh()
+        end)
+        chargeRadios[i] = { btn = r, key = o[1] }
+    end
+    Settings_.chargeRadios = chargeRadios
     local reset = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
     reset:SetSize(120, 24)
     reset:SetPoint("TOPLEFT", 16, -252)
@@ -176,6 +190,7 @@ local function build()
         boss:SetChecked(ns.db.bossOnly)
         s:SetValue(math.floor(ns.db.scale * 100 + 0.5))
         for _, o in ipairs(radios) do o.btn:SetChecked(o.key == ns.db.style) end
+        for _, o in ipairs(chargeRadios) do o.btn:SetChecked(o.key == ns.db.chargeStyle) end
         for _, slot in pairs(Settings_.slots) do slot.Update() end
     end)
     return p

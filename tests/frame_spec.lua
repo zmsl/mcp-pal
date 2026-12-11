@@ -70,6 +70,19 @@ describe("Refresh state", function()
         assert.is_true(P.pips[1].bg.shown and P.pips[3].hole.shown)
         assert.equal(0, pipsFilled())
     end)
+    it("the Pips setting shows the pips and hides the bar", function()
+        ns.state.onSwapIn, ns.state.charges = true, 1
+        ns.db.chargeStyle = "pips"
+        ns.Frame.Refresh()
+        assert.equal(P.dots, P.pips)
+        assert.equal(1, pipsFilled())
+        assert.is_false(P.bars[1].bg.shown or P.bars[3].hole.shown)
+        assert.equal(12, P.dots[1].bg.h)
+        ns.db.chargeStyle = "bar"
+        ns.Frame.Refresh()
+        assert.is_false(P.dots[1].bg.shown)
+        assert.equal(1, pipsFilled())
+    end)
     it("the bar spans the icon width, a quarter of its height, under it", function()
         local first, last = P.pips[1].bg, P.pips[3].bg
         assert.equal(14, first.h)

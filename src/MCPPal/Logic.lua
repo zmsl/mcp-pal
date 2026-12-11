@@ -11,6 +11,8 @@ local SHAPES = { [0] = "axe", [1] = "axe", [4] = "mace", [5] = "mace", [6] = "po
 
 function Logic.parseCharges(lines)
     for _, line in ipairs(lines) do
+        -- the client may wrap a line in colour codes or pad it; read the bare text
+        line = line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):match("^%s*(.-)%s*$")
         local n = line:match("^(%d+) Charges?")
         if n then return tonumber(n) end
         if line == "No charges" then return 0 end

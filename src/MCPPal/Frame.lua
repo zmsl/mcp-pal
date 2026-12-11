@@ -89,6 +89,19 @@ local function swapTip()
     GameTooltip:AddLine("Macro: /click MCPPalSwap", 0.6, 0.64, 0.7)
 end
 
+-- One charge segment: a gold edge with a dark inset that hides when the charge is there.
+local function segment(f, w, h, point, rel, relPoint, x, y)
+    local bg = f:CreateTexture(nil, "ARTWORK")
+    bg:SetSize(w, h)
+    bg:SetPoint(point, rel, relPoint, x, y)
+    bg:SetColorTexture(GOLD[1], GOLD[2], GOLD[3])
+    local hole = f:CreateTexture(nil, "OVERLAY")
+    hole:SetPoint("TOPLEFT", bg, "TOPLEFT", 1, -1)
+    hole:SetPoint("BOTTOMRIGHT", bg, "BOTTOMRIGHT", -1, 1)
+    hole:SetColorTexture(0.06, 0.07, 0.09)
+    return { bg = bg, hole = hole }
+end
+
 local function place(btn, parent, size, x)
     btn:SetSize(size, size)
     btn:SetPoint("CENTER", parent, "CENTER", x, 0)
@@ -114,7 +127,7 @@ function Frame.Create()
     place(b.swap, f, 32, -52)
     place(b.use, f, 56, 0)
     place(b.battery, f, 32, 52)
-    P = { frame = f, use = b.use, swap = b.swap, battery = b.battery, pips = {} }
+    P = { frame = f, use = b.use, swap = b.swap, battery = b.battery }
     P.cd = CreateFrame("Cooldown", nil, b.use, "CooldownFrameTemplate")
     P.cd:SetAllPoints(b.use.icon)
     P.cd:SetHideCountdownNumbers(true) -- the number on this icon is the haste countdown
@@ -125,21 +138,16 @@ function Frame.Create()
     over:SetFrameLevel(P.cd:GetFrameLevel() + 1)
     P.countdown = text(over, 22, "CENTER", b.use, 0, 0)
     P.count = text(b.battery, 12, "BOTTOMRIGHT", b.battery, -2, 2)
-    -- charge bar under the Pummeler icon: three gold-edged segments, a quarter of the icon tall
+    -- charges: a bar under the Pummeler icon (a quarter of its height) or three pips; the setting picks one
     local size = b.use:GetWidth()
     local segH, gap = math.floor(size * 0.25 + 0.5), 2
     local segW = (size - 2 * gap) / 3
+    P.bars, P.dots = {}, {}
     for i = 1, 3 do
-        local bg = f:CreateTexture(nil, "ARTWORK")
-        bg:SetSize(segW, segH)
-        bg:SetPoint("TOPLEFT", b.use, "BOTTOMLEFT", (i - 1) * (segW + gap), -2)
-        bg:SetColorTexture(GOLD[1], GOLD[2], GOLD[3])
-        local hole = f:CreateTexture(nil, "OVERLAY") -- the empty look: a dark inset inside the gold edge
-        hole:SetPoint("TOPLEFT", bg, "TOPLEFT", 1, -1)
-        hole:SetPoint("BOTTOMRIGHT", bg, "BOTTOMRIGHT", -1, 1)
-        hole:SetColorTexture(0.06, 0.07, 0.09)
-        P.pips[i] = { bg = bg, hole = hole }
+        P.bars[i] = segment(f, segW, segH, "TOPLEFT", b.use, "BOTTOMLEFT", (i - 1) * (segW + gap), -2)
+        P.dots[i] = segment(f, 12, 12, "TOP", b.use, "BOTTOM", (i - 2) * 17, -5)
     end
+    P.pips = P.bars
     P.useBorder = newBorder(f, b.use, 112)
     P.swapBorder = newBorder(f, b.swap, 64)
     -- shortcut: a solid gold outline, not a dashed one; swap for a dashed edge texture if the look matters.
@@ -198,9 +206,13 @@ function Frame.Refresh()
     if n ~= lastCount then lastCount = n; P.count:SetText(tostring(n)) end
 
     local filled = type(st.charges) == "number" and st.onSwapIn and math.min(st.charges, 3)
+    local other
+    if db.chargeStyle == "pips" then P.pips, other = P.dots, P.bars else P.pips, other = P.bars, P.dots end
     for i, pip in ipairs(P.pips) do
         pip.bg:SetShown(filled and true or false)
         pip.hole:SetShown(filled and i > filled or false)
+        other[i].bg:SetShown(false)
+        other[i].hole:SetShown(false)
     end
 
     local secs = left > 0 and math.ceil(left) or 0
