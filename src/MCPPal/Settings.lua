@@ -160,6 +160,35 @@ local function writer(c)
         return tiles
     end
 
+    -- text choices in one row: options = { { key, caption }, ... }; one is chosen
+    function w.choice(label, options, current, choose)
+        local y = w.row(label, 32)
+        local buttons = {}
+        local function paint()
+            for _, b in ipairs(buttons) do
+                b.sel = b.key == current()
+                box(b, b.sel and { 0.16, 0.14, 0.09 } or { 0.10, 0.11, 0.13 }, b.sel and GOLD or RULE)
+                b.caption:SetTextColor(b.sel and 1 or GREY[1], b.sel and 1 or GREY[2], b.sel and 1 or GREY[3])
+            end
+        end
+        for i, o in ipairs(options) do
+            local b = CreateFrame("Button", nil, c, "BackdropTemplate")
+            b:SetSize(72, 24)
+            b:SetPoint("TOPLEFT", CX + (i - 1) * 78, y - 4)
+            b.key = o[1]
+            b.caption = b:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+            b.caption:SetPoint("CENTER")
+            b.caption:SetText(o[2])
+            b:SetScript("OnClick", function()
+                choose(o[1])
+                paint()
+            end)
+            buttons[i] = b
+        end
+        buttons.paint = paint
+        return buttons
+    end
+
     function w.code(label, macro)
         local y = w.row(label, 28)
         local chip = CreateFrame("Frame", nil, c, "BackdropTemplate")
@@ -278,8 +307,10 @@ local function build()
     local chargeOptions = { { "bar", "Bar", MEDIA .. "preview_bar" }, { "pips", "Pips", MEDIA .. "preview_pips" } }
     local charges = w.tiles("Charges", chargeOptions, function() return ns.db.chargeStyle end,
         function(k) ns.db.chargeStyle = k; refresh() end)
+    local sides = w.choice("Side icons", { { "top", "Top" }, { "middle", "Middle" }, { "bottom", "Bottom" } },
+        function() return ns.db.sideAlign end, function(k) ns.db.sideAlign = k; layout() end)
     local anim = w.check("Animated border", "animate", refresh)
-    Settings_.styleTiles, Settings_.chargeTiles = styles, charges
+    Settings_.styleTiles, Settings_.chargeTiles, Settings_.sideChoice = styles, charges, sides
 
     w.gap(16)
     w.section("Glow")
@@ -309,6 +340,7 @@ local function build()
         opacity:SetValue(math.floor(ns.db.alpha * 100 + 0.5))
         styles.paint()
         charges.paint()
+        sides.paint()
         for _, slot in pairs(Settings_.slots) do slot.Update() end
     end)
     return p

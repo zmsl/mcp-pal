@@ -199,6 +199,16 @@ end)
 
 describe("layout", function()
     before_each(setup)
+    it("side icons sit on the Use icon's middle by default, or its top or bottom edge", function()
+        assert.same({ "CENTER", P.use, "CENTER", -52, 0 }, P.swap.point)
+        assert.same({ "CENTER", P.use, "CENTER", 52, 0 }, P.battery.point)
+        ns.db.sideAlign = "top"
+        ns.Frame.ApplyLayout()
+        assert.same({ "TOP", P.use, "TOP", -52, 0 }, P.swap.point)
+        ns.db.sideAlign = "bottom"
+        ns.Frame.ApplyLayout()
+        assert.same({ "BOTTOM", P.use, "BOTTOM", 52, 0 }, P.battery.point)
+    end)
     it("in combat changes nothing until combat ends", function()
         StubGame.inCombat = true
         ns.db.scale = 1.5

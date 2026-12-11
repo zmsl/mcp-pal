@@ -240,8 +240,15 @@ function Frame.Refresh()
     end
 end
 
+local ALIGN = { top = "TOP", middle = "CENTER", bottom = "BOTTOM" } -- side icons: Use icon top/middle/bottom
+
 local function applyLayout()
     local db, f = ns.db, P.frame
+    local edge = ALIGN[db.sideAlign]
+    P.swap:ClearAllPoints()
+    P.swap:SetPoint(edge, P.use, edge, -52, 0)
+    P.battery:ClearAllPoints()
+    P.battery:SetPoint(edge, P.use, edge, 52, 0)
     f:SetScale(db.scale)
     f:SetAlpha(db.alpha)
     f:ClearAllPoints()
