@@ -41,6 +41,7 @@ local function onUse()
     local s = ns.state
     if ns.Logic.startsCountdown(s.onSwapIn, s.charges) then
         s.usedAt, s.usedSinceEquip = GetTime(), true
+        s.lastUseAt = s.usedAt
         if ns.Frame and ns.Frame.Refresh then ns.Frame.Refresh() end
     end
 end

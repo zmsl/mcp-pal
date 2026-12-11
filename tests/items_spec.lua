@@ -145,3 +145,38 @@ describe("Refresh", function()
         assert.equal(5, ns.state.usedAt)
     end)
 end)
+
+describe("UseCooldown", function()
+    local cd = function() return { I.UseCooldown() } end
+    before_each(function() G.invCd, G.now = {}, 150 end)
+    it("a plain game read on the swap-in wins", function()
+        ns.state.onSwapIn, ns.state.lastUseAt = true, 140
+        G.invCd[16] = { 50, 175, 1 }
+        assert.same({ 50, 175 }, cd())
+    end)
+    it("a plain idle read means ready, whatever the model says", function()
+        ns.state.onSwapIn, ns.state.lastUseAt = true, 140
+        assert.same({}, cd())
+    end)
+    it("the global cooldown is not the item cooldown", function()
+        ns.state.onSwapIn, ns.state.equipAt = true, 10
+        G.invCd[16] = { 149, 1.5, 1 }
+        assert.same({}, cd())
+    end)
+    it("a secret read falls back to the model", function()
+        ns.state.onSwapIn, ns.state.equipAt = true, 140
+        G.invCd[16] = { SECRET, SECRET, SECRET }
+        assert.same({ 140, 30 }, cd())
+    end)
+    it("off the swap-in the model gives the use cooldown", function()
+        ns.state.onSwapIn, ns.state.lastUseAt = false, 100
+        G.invCd[16] = { 0, 0, 1 }
+        assert.same({ 100, 180 }, cd())
+    end)
+    it("equipping the swap-in records the time; the last use survives it", function()
+        G.inv[16], G.invTooltip[16], ns.state.lastUseAt = 9449, { "2 Charges" }, 120
+        I.Refresh()
+        assert.equal(150, ns.state.equipAt)
+        assert.equal(120, ns.state.lastUseAt)
+    end)
+end)

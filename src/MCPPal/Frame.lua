@@ -9,7 +9,7 @@ local GOLD = { 0.878, 0.706, 0.298 } -- #e0b44c
 local FALLBACK_ICON, BATTERY = 134400, 274048
 local FLIP, TICK = 0.09, 0.2
 local P, ticker
-local lastCount, lastCd
+local lastCount, lastCd, lastSwipeStart, lastSwipeDur
 local borderState = {} -- reused argument for Logic.borders
 
 local function coords(tex, i) tex:SetTexCoord((i - 1) / 4, i / 4, 0, 1) end
@@ -113,7 +113,13 @@ function Frame.Create()
     place(b.use, f, 56, 0)
     place(b.battery, f, 32, 52)
     P = { frame = f, use = b.use, swap = b.swap, battery = b.battery, pips = {} }
-    P.countdown = text(b.use, 22, "CENTER", b.use, 0, 0)
+    P.cd = CreateFrame("Cooldown", nil, b.use, "CooldownFrameTemplate")
+    P.cd:SetAllPoints(b.use.icon)
+    P.cd:SetHideCountdownNumbers(true) -- the number on this icon is the haste countdown
+    local over = CreateFrame("Frame", nil, b.use) -- keeps the haste number above the swipe
+    over:SetAllPoints()
+    over:SetFrameLevel(P.cd:GetFrameLevel() + 1)
+    P.countdown = text(over, 22, "CENTER", b.use, 0, 0)
     P.count = text(b.battery, 11, "BOTTOMRIGHT", b.battery, -2, 2)
     for i = 1, 3 do
         local bg = f:CreateTexture(nil, "ARTWORK")
@@ -191,6 +197,12 @@ function Frame.Refresh()
 
     local secs = left > 0 and math.ceil(left) or 0
     if secs ~= lastCd then lastCd = secs; P.countdown:SetText(secs > 0 and tostring(secs) or "") end
+
+    local swipeStart, swipeDur = Items.UseCooldown()
+    if swipeStart ~= lastSwipeStart or swipeDur ~= lastSwipeDur then
+        lastSwipeStart, lastSwipeDur = swipeStart, swipeDur
+        if swipeStart then P.cd:SetCooldown(swipeStart, swipeDur) else P.cd:Clear() end
+    end
 
     borderState.bossOnly, borderState.boss, borderState.onSwapIn = db.bossOnly, st.boss, st.onSwapIn
     borderState.usedSinceEquip, borderState.charges, borderState.left = st.usedSinceEquip, st.charges, left

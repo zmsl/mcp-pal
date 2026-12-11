@@ -97,6 +97,7 @@ ns.On("PLAYER_LOGIN", function()
         ns.Frame.ApplyLayout()
     end)
 end)
+ns.On("BAG_UPDATE_COOLDOWN", function() if ns.Frame then ns.Frame.Refresh() end end)
 for _, e in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "ENCOUNTER_START", "ENCOUNTER_END",
     "PLAYER_REGEN_ENABLED" }) do
     ns.On(e, refreshAll)

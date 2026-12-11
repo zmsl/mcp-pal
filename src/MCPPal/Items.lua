@@ -67,8 +67,21 @@ end
 
 -- Equipping the swap-in resets the "used since equip" bookkeeping.
 local function setOnSwapIn(st, on)
-    if on and not st.onSwapIn then st.usedSinceEquip, st.usedAt = false, nil end
+    if on and not st.onSwapIn then st.usedSinceEquip, st.usedAt, st.equipAt = false, nil, GetTime() end
     st.onSwapIn = on
+end
+
+-- The Use icon's swipe: the game's cooldown for the equipped swap-in when that read is plain, else the model.
+function Items.UseCooldown()
+    local st = ns.state
+    if st.onSwapIn then
+        local start, dur = GetInventoryItemCooldown("player", 16)
+        if not issecretvalue(start) and not issecretvalue(dur) and type(dur) == "number" then
+            if dur > 1.5 then return start, dur end -- 1.5 s or less is the global cooldown
+            return nil
+        end
+    end
+    return ns.Logic.useCooldown(st.onSwapIn, st.equipAt, st.lastUseAt, GetTime())
 end
 
 function Items.Refresh()

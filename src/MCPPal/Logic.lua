@@ -38,6 +38,18 @@ function Logic.countdownLeft(usedAt, now)
     return math.max(0, usedAt + COUNTDOWN - now)
 end
 
+local EQUIP_LOCK, USE_CD = 30, 180
+
+-- The Pummeler's own cooldown as start, duration: the equip lockout or the use cooldown,
+-- whichever ends later; nil when ready.
+function Logic.useCooldown(onSwapIn, equipAt, lastUseAt, now)
+    local s, d
+    if onSwapIn and equipAt and equipAt + EQUIP_LOCK > now then s, d = equipAt, EQUIP_LOCK end
+    local useEnd = lastUseAt and lastUseAt + USE_CD
+    if useEnd and useEnd > now and (not s or useEnd > s + d) then s, d = lastUseAt, USE_CD end
+    if s then return s, d end
+end
+
 function Logic.startsCountdown(onSwapIn, charges)
     return onSwapIn and (charges == nil or charges > 0)
 end

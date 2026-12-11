@@ -227,3 +227,25 @@ describe("event wiring", function()
         assert.equal(2, pipsFilled())
     end)
 end)
+
+describe("use cooldown swipe", function()
+    before_each(setup)
+    it("shows the equip lockout after equipping, clears when ready", function()
+        ns.state.onSwapIn = true
+        StubGame.invCd = { [16] = { 95, 30, 1 } }
+        ns.Frame.Refresh()
+        assert.same({ 95, 30 }, P.cd.cd)
+        StubGame.invCd = { [16] = { 0, 0, 1 } }
+        ns.Frame.Refresh()
+        assert.is_nil(P.cd.cd)
+    end)
+    it("an item-cooldown event refreshes the swipe", function()
+        ns.state.onSwapIn = true
+        StubGame.invCd = { [16] = { 99, 180, 1 } }
+        hub:Fire("BAG_UPDATE_COOLDOWN")
+        assert.same({ 99, 180 }, P.cd.cd)
+    end)
+    it("the haste countdown text sits above the swipe", function()
+        assert.is_true(P.countdown.parent ~= P.use)
+    end)
+end)

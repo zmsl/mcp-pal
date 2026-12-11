@@ -65,9 +65,11 @@ function Frame:RegisterForDrag(...)
     self.drag = ...
 end
 function Frame:GetScript(n) return self.scripts[n] end
+function Frame:SetCooldown(start, dur) self.cd = { start, dur } end
+function Frame:Clear() self.cd = nil end
 for _, n in ipairs({ "SetSize", "SetFrameLevel", "SetAllPoints", "SetMovable", "SetClampedToScreen", "ClearAllPoints",
     "SetFont", "SetJustifyH", "SetTextColor", "SetColorTexture", "SetBackdrop",
-    "SetBackdropBorderColor", "SetFrameStrata" }) do
+    "SetBackdropBorderColor", "SetFrameStrata", "SetHideCountdownNumbers" }) do
     Frame[n] = function() end
 end
 
@@ -114,6 +116,11 @@ end
 
 function GetInventoryItemID(_, slot) return StubGame.inv[slot] end
 function GetInventoryItemTexture(_, slot) return StubGame.invTexture[slot] end
+function GetInventoryItemCooldown(_, slot)
+    local c = StubGame.invCd and StubGame.invCd[slot]
+    if c then return c[1], c[2], c[3] end
+    return 0, 0, 1
+end
 C_TooltipInfo = {
     GetInventoryItem = function(_, slot) return tip(StubGame.invTooltip[slot]) end,
     GetBagItem = function(bag, slot) return tip(StubGame.bagTooltip[bag .. ":" .. slot]) end,
