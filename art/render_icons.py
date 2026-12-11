@@ -124,12 +124,11 @@ def slot(full):
 
 
 def pip(full):
-    # the mock-up's bordered circle: a gold ring, filled gold when charged
-    # a dark outer rim, as the icons' own outline, keeps the ring readable on any background
-    fill = 'url(#gi-gold)' if full else '#0f1115" fill-opacity="0.6'
+    # bordered circle in the icons' own edge colours: bronze ring (the gilded frame) inside a near-black line
+    fill = 'url(#gi-gold)' if full else '#0f1115'
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">{DEFS}'
-            f'<circle cx="16" cy="16" r="14" fill="#06070a" fill-opacity="0.9"/>'
-            f'<circle cx="16" cy="16" r="10.5" fill="{fill}" stroke="#e0b44c" stroke-width="4"/></svg>')
+            f'<circle cx="16" cy="16" r="14.5" fill="#1c1203"/>'
+            f'<circle cx="16" cy="16" r="11.5" fill="{fill}" stroke="#7a5d26" stroke-width="3.5"/></svg>')
 
 
 def render_raw(svg, w, h):
