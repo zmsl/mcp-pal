@@ -79,6 +79,13 @@ describe("panel", function()
         SlashCmdList.MCPPAL()
         assert.equal(42, StubGame.openedCategory)
     end)
+    it("/mcppal status prints the stored state next to a fresh read", function()
+        StubGame.chat, StubGame.openedCategory = {}, nil
+        ns.state.onSwapIn, ns.state.charges = true, nil
+        SlashCmdList.MCPPAL(" Status")
+        assert.is_nil(StubGame.openedCategory)
+        assert.truthy(StubGame.chat[#StubGame.chat]:find("swap-in 9449, equipped true, charges nil", 1, true))
+    end)
     it("a dragged item sets the slot and clears the cursor", function()
         StubGame.cursor = { "item", 1234 }
         ns.Settings.slots.defaultItem.button.scripts.OnReceiveDrag()

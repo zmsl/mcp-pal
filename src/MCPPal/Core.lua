@@ -100,6 +100,6 @@ ns.On("PLAYER_LOGIN", function()
 end)
 ns.On("BAG_UPDATE_COOLDOWN", function() if ns.Frame then ns.Frame.Refresh() end end)
 for _, e in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "ENCOUNTER_START", "ENCOUNTER_END",
-    "PLAYER_REGEN_ENABLED" }) do
+    "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD" }) do
     ns.On(e, refreshAll)
 end

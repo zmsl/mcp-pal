@@ -204,4 +204,15 @@ ns.On("PLAYER_LOGIN", function()
 end)
 
 SLASH_MCPPAL1 = "/mcppal"
-SlashCmdList["MCPPAL"] = function() Settings.OpenToCategory(Settings_.categoryID) end
+-- "/mcppal status": what MCP Pal believes next to a fresh read, for bug reports.
+local function status()
+    local st, I = ns.state, ns.Items
+    ns.Print(("main hand %s, swap-in %s, equipped %s, charges %s (read now: %s), cooldown %s"):format(
+        tostring(I.MainHand()), tostring(ns.db.swapItem), tostring(st.onSwapIn), tostring(st.charges),
+        tostring(I.ReadCharges(ns.db.swapItem)), tostring((I.UseCooldown()))))
+end
+
+SlashCmdList["MCPPAL"] = function(msg)
+    if type(msg) == "string" and msg:lower():match("^%s*status") then return status() end
+    Settings.OpenToCategory(Settings_.categoryID)
+end
