@@ -23,6 +23,7 @@ Run with restrictions forced (the addon-restriction CVars on), on a character wi
 - [ ] Battery glow: Pummeler at 0 charges (equipped, then in bags) with a battery in the bags: Battery glows out of combat and outside boss fights; recharging (charges > 0) or no batteries left: it stops.
 - [ ] Side icons (Look): Top, Middle and Bottom line Swap and Battery up with the Use icon's top edge, centre and bottom edge; the choice sticks after `/reload`; changed in combat it applies when combat ends.
 - [ ] Cooldown numbers (Look, default on): after the 30 s haste countdown ends, the Use icon shows the cooldown left ("2m", then seconds) until the swipe ends; unticked, the swipe shows no number. The haste countdown still shows either way.
+- [ ] Hidden without a Pummeler: bank or vendor the Pummeler and the frame hides; take it back and it shows; equipped it shows; Lock position unticked shows the frame anyway; looting it mid-fight shows the frame when combat ends.
 - [ ] Charge pips and the pips/outline look.
 
 ## Border

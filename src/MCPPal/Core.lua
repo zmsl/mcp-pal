@@ -92,6 +92,7 @@ local function refreshAll()
     ns.Items.Refresh()
     ns.Buttons.Sync()
     ns.Frame.Refresh()
+    ns.Frame.ApplyShown()
 end
 
 ns.On("PLAYER_LOGIN", function()

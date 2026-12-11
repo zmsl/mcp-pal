@@ -245,6 +245,13 @@ function Frame.Refresh()
     end
 end
 
+-- Hidden while you own no Pummeler (not equipped, not in the bags), unless unlocked for placing. The frame is
+-- protected: decided when it runs, out of combat.
+local function applyShown()
+    local id = ns.db.swapItem
+    P.frame:SetShown(not ns.db.locked or ns.Items.MainHand() == id or ns.Items.InBags(id))
+end
+
 local ALIGN = { top = "TOP", middle = "CENTER", bottom = "BOTTOM" } -- side icons: Use icon top/middle/bottom
 
 local function applyLayout()
@@ -264,10 +271,15 @@ local function applyLayout()
     P.tab:SetShown(not db.locked)
     P.tab:EnableMouse(not db.locked)
     P.tab:RegisterForDrag("LeftButton")
+    applyShown()
 end
 
 function Frame.ApplyLayout()
     if P and ns.db then ns.RunOutOfCombat("layout", applyLayout) end
+end
+
+function Frame.ApplyShown()
+    if P and ns.db then ns.RunOutOfCombat("shown", applyShown) end
 end
 
 function Frame.ResetPosition()

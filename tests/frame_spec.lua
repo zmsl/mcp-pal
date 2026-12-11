@@ -199,6 +199,33 @@ end)
 
 describe("layout", function()
     before_each(setup)
+    it("hides when the Pummeler is neither equipped nor in the bags; shows when it is", function()
+        hub:Fire("BAG_UPDATE_DELAYED")
+        assert.is_false(P.frame.shown)
+        StubGame.counts[PUMMELER] = 1
+        hub:Fire("BAG_UPDATE_DELAYED")
+        assert.is_true(P.frame.shown)
+        StubGame.counts[PUMMELER] = 0
+        StubGame.inv[16] = PUMMELER
+        hub:Fire("PLAYER_EQUIPMENT_CHANGED")
+        assert.is_true(P.frame.shown)
+    end)
+    it("unlocked stays shown without the Pummeler, so it can be placed", function()
+        ns.db.locked = false
+        hub:Fire("BAG_UPDATE_DELAYED")
+        assert.is_true(P.frame.shown)
+    end)
+    it("in combat the frame keeps its state until combat ends", function()
+        StubGame.counts[PUMMELER] = 1
+        hub:Fire("BAG_UPDATE_DELAYED")
+        StubGame.inCombat, StubGame.counts[PUMMELER] = true, 0
+        hub:Fire("BAG_UPDATE_DELAYED")
+        assert.is_true(P.frame.shown)
+        StubGame.inCombat = false
+        hub:Fire("PLAYER_REGEN_ENABLED")
+        assert.is_false(P.frame.shown)
+        assert.same({}, StubGame.errors)
+    end)
     it("side icons sit on the Use icon's middle by default, or its top or bottom edge", function()
         assert.same({ "CENTER", P.use, "CENTER", -52, 0 }, P.swap.point)
         assert.same({ "CENTER", P.use, "CENTER", 52, 0 }, P.battery.point)
