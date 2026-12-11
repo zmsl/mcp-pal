@@ -329,9 +329,10 @@ local function status()
         tostring(I.MainHand()), tostring(ns.db.swapItem), tostring(st.onSwapIn), tostring(st.charges),
         tostring(I.ReadCharges(ns.db.swapItem)), tostring((I.UseCooldown()))))
     local P = ns.Frame.parts
-    ns.Print(("glow: combat %s (only %s), boss %s (only %s), used %s; use border %s, swap border %s"):format(
+    ns.Print(("glow: combat %s (only %s), boss %s (only %s), used %s; use %s, swap %s, battery %s"):format(
         tostring(st.combat), tostring(ns.db.combatOnly), tostring(st.boss), tostring(ns.db.bossOnly),
-        tostring(st.usedSinceEquip), tostring(P and P.useBorder:IsShown()), tostring(P and P.swapBorder:IsShown())))
+        tostring(st.usedSinceEquip), tostring(P and P.useBorder:IsShown()), tostring(P and P.swapBorder:IsShown()),
+        tostring(P and P.batteryBorder:IsShown())))
 end
 
 SlashCmdList["MCPPAL"] = function(msg)

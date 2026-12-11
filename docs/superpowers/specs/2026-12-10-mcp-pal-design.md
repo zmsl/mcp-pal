@@ -98,7 +98,7 @@ Settings changed in combat apply when combat ends (button attributes cannot chan
 - **Glow** (owner 2026-12-11, replacing the home-made 4-frame electric border): the game's own spell alert,
   `ActionButtonSpellAlertTemplate`, on a plain, non-secure child frame over the button, so it may show, hide and animate
   in combat. Sized as the game sizes it for a 45 px action button (1.4x the button). "Animated border" off shows the
-  template's steady glow (`ProcAltGlow`). "In combat only" (default on) and "Boss fights only" (default on) both gate it.
+  template's steady glow (`ProcAltGlow`). "In combat only" (default on) and "Boss fights only" (default on) both gate it. The Battery button glows when the Pummeler (equipped or in the bags) reads 0 charges and a battery is in the bags; that glow ignores both options (owner 2026-12-11).
 
 ## How it works (proven in the aura)
 

@@ -20,6 +20,7 @@ Run with restrictions forced (the addon-restriction CVars on), on a character wi
 - [ ] Opacity: drag to 0%, the frame vanishes but clicks and `/click` macros still work; 50% fades it evenly; survives `/reload`.
 - [ ] Settings panel (`/mcppal`): matches the design canvas (sections Frame, Look, Glow, Weapons, Macros; label column; picture tiles for style and charges); scrolls to the macros; nothing clipped at the right edge; tiles, sliders, slots and × all work.
 - [ ] Glow: with In combat only and Boss fights only both unticked, Swap glows (Pummeler in bags) and Use glows (Pummeler equipped, unused) out of combat. With In combat only ticked, the glow appears on pulling a mob and goes on leaving combat. `/mcppal status` second line shows the glow inputs.
+- [ ] Battery glow: Pummeler at 0 charges (equipped, then in bags) with a battery in the bags: Battery glows out of combat and outside boss fights; recharging (charges > 0) or no batteries left: it stops.
 - [ ] Charge pips and the pips/outline look.
 
 ## Border

@@ -121,6 +121,15 @@ describe("borders", function()
     end)
 end)
 
+describe("batteryGlow", function()
+    it("glows for an empty Pummeler with batteries, nothing else", function()
+        assert.is_true(L.batteryGlow(0, 2))
+        assert.is_false(L.batteryGlow(0, 0))
+        assert.is_false(L.batteryGlow(1, 5))
+        assert.is_false(L.batteryGlow(nil, 5)) -- charges unreadable: no guess
+    end)
+end)
+
 describe("useCooldown", function()
     local cd = function(...) return { ns.Logic.useCooldown(...) } end
     it("nothing running gives nil", function()

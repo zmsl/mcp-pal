@@ -161,6 +161,15 @@ describe("borders", function()
         assert.is_false(P.useBorder.shown)
         assert.is_false(a.ProcLoop.playing)
     end)
+    it("Battery glows for an empty Pummeler with batteries, out of combat and outside boss fights", function()
+        ns.state.combat, ns.state.boss, ns.state.charges = false, false, 0
+        StubGame.counts = { [274048] = 3 }
+        ns.Frame.Refresh()
+        assert.is_true(P.batteryBorder.shown)
+        StubGame.counts = { [274048] = 0 }
+        ns.Frame.Refresh()
+        assert.is_false(P.batteryBorder.shown)
+    end)
     it("glow is sized as the game sizes it, 1.4x the button", function()
         assert.equal(56 * 1.4, P.useBorder.w)
         assert.equal(32 * 1.4, P.swapBorder.w)

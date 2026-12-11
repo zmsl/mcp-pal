@@ -147,6 +147,7 @@ function Frame.Create()
     P.pips = P.bars
     P.useBorder = newBorder(f, b.use, 56)
     P.swapBorder = newBorder(f, b.swap, 32)
+    P.batteryBorder = newBorder(f, b.battery, 32)
     -- shortcut: a solid gold outline, not a dashed one; swap for a dashed edge texture if the look matters.
     P.outline = CreateFrame("Frame", nil, f, "BackdropTemplate")
     P.outline:SetAllPoints()
@@ -229,6 +230,7 @@ function Frame.Refresh()
     local useGlow, swapGlow = ns.Logic.borders(borderState)
     setBorder(P.useBorder, useGlow, db.animate)
     setBorder(P.swapBorder, swapGlow, db.animate)
+    setBorder(P.batteryBorder, ns.Logic.batteryGlow(st.charges, n), db.animate)
 
     if left > 0 and not ticker then
         ticker = C_Timer.NewTicker(TICK, Frame.Refresh)

@@ -59,6 +59,11 @@ function Logic.startsCountdown(onSwapIn, charges)
     return onSwapIn and (charges == nil or charges > 0)
 end
 
+-- Battery: an empty Pummeler (equipped or in the bags) and a battery to put in it. Not gated by combat or boss.
+function Logic.batteryGlow(charges, batteries)
+    return charges == 0 and batteries > 0
+end
+
 function Logic.borders(s)
     local allowed = (not s.bossOnly or s.boss == true) and (not s.combatOnly or s.combat == true)
     local has = s.charges == nil or s.charges > 0
