@@ -12,7 +12,7 @@ icons, options in the game's AddOns settings, and a wider audience.
 ## Goals
 
 - One small frame (layout "Option A"): a large centre icon with a Swap button on the left and a Battery button on the
-  right. Mock-ups: the design canvas boards "MCP Pal · Frame states", "Settings panel" and "Display styles".
+  right. Mock-ups: the design canvas boards "MCP Pal · Frame states", "Settings panel" and "Display styles". The settings panel follows the later options design (owner 2026-12-11, "ship it"): https://claude.ai/artifact/UM61QkG3HhTEBuPF1SdNog.
 - Every click works in combat, including with Forever's map restrictions (secret values) forced on.
 - Each button can also be pressed from a macro: `/click MCPPalSwap`, `/click MCPPalUse`, `/click MCPPalBattery`.
 - Options in the game's Settings → AddOns panel.

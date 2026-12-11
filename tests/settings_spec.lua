@@ -120,6 +120,43 @@ describe("panel", function()
         assert.equal(0.4, ns.db.alpha)
         assert.equal(0.4, ns.Frame.parts.frame.alpha)
     end)
+    it("icon style tiles pick the style and mark the chosen one", function()
+        local tiles = ns.Settings.styleTiles
+        assert.equal(5, #tiles)
+        tiles[2].scripts.OnClick()
+        assert.equal("plain", ns.db.style)
+        assert.is_true(tiles[2].sel)
+        assert.is_false(tiles[4].sel)
+        assert.equal("Interface\\AddOns\\MCPPal\\Media\\plain\\mcp", tiles[2].icon.texture)
+    end)
+    it("the Game tile shows the swap-in weapon's own icon", function()
+        ns.Settings.styleTiles.paint()
+        assert.equal(134400, ns.Settings.styleTiles[1].icon.texture)
+        StubGame.itemInfo = { [9449] = { icon = 555 } }
+        ns.Settings.styleTiles.paint()
+        assert.equal(555, ns.Settings.styleTiles[1].icon.texture)
+    end)
+    it("charge tiles pick Bar or Pips", function()
+        local tiles = ns.Settings.chargeTiles
+        tiles[2].scripts.OnClick()
+        assert.equal("pips", ns.db.chargeStyle)
+        assert.is_true(tiles[2].sel and not tiles[1].sel)
+        assert.equal("Interface\\AddOns\\MCPPal\\Media\\preview_bar", tiles[1].icon.texture)
+    end)
+    it("the panel scrolls one content frame tall enough for every row", function()
+        local scroll
+        for _, f in ipairs(StubGame.frames) do if f.template == "UIPanelScrollFrameTemplate" then scroll = f end end
+        assert.is_not_nil(scroll.child)
+        assert.is_true(scroll.child.h > 600)
+    end)
+    it("the swap-in row shows the weapon's name; the panel carries no credit or hint lines", function()
+        StubGame.itemNames = { [9449] = "Manual Crowd Pummeler" }
+        ns.Settings.slots.swapItem.Update()
+        assert.equal("Manual Crowd Pummeler", ns.Settings.slots.swapItem.name.text)
+        for _, f in ipairs(StubGame.frames) do
+            assert.is_nil(tostring(f.text or ""):find("game-icons", 1, true))
+        end
+    end)
     it("scale slider writes db as a fraction", function()
         ns.Settings.scale.scripts.OnValueChanged(ns.Settings.scale, 150)
         assert.equal(1.5, ns.db.scale)

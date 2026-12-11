@@ -6,8 +6,8 @@ Settings_.slots = {}
 
 local GOLD = { 0.88, 0.71, 0.3 }
 local STYLES = {
-    { "game", "Game icons" }, { "plain", "Plain" }, { "gilded", "Gilded" },
-    { "engraved", "Engraved" }, { "badge", "Coloured badge" },
+    { "game", "Game" }, { "plain", "Plain" }, { "gilded", "Gilded" },
+    { "engraved", "Engraved" }, { "badge", "Badge" },
 }
 local BAD_ID = "Enter an item ID (a number)."
 
@@ -29,58 +29,193 @@ function Settings_.SetItem(key, value)
     return true
 end
 
-local function label(parent, text, x, y, size)
-    local fs = parent:CreateFontString(nil, "ARTWORK", size or "GameFontHighlight")
+-- Layout (docs/design: one label column, one control column, sections with a gold header and a rule).
+local LX, CX, WIDTH = 16, 208, 600
+local GREY, RULE = { 0.64, 0.66, 0.71 }, { 0.17, 0.19, 0.22 }
+local WHITE8 = "Interface\\Buttons\\WHITE8X8"
+local FLAT = { bgFile = WHITE8, edgeFile = WHITE8, edgeSize = 1 }
+local MEDIA = "Interface\\AddOns\\MCPPal\\Media\\"
+
+local function text(parent, str, x, y, font)
+    local fs = parent:CreateFontString(nil, "ARTWORK", font or "GameFontHighlight")
     fs:SetPoint("TOPLEFT", x, y)
-    fs:SetText(text)
+    fs:SetText(str)
     return fs
 end
 
-local function header(parent, text, y)
-    local fs = label(parent, text, 16, y, "GameFontNormal")
-    fs:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+-- a flat box: dark fill, 1 px border
+local function box(f, bg, edge)
+    if not f.SetBackdrop then return end
+    f:SetBackdrop(FLAT)
+    f:SetBackdropColor(bg[1], bg[2], bg[3], bg[4] or 1)
+    f:SetBackdropBorderColor(edge[1], edge[2], edge[3], 1)
 end
 
-local function checkbox(parent, text, y, key, after)
-    local cb = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
-    cb:SetPoint("TOPLEFT", 16, y + 4)
-    label(parent, text, 46, y)
-    cb:SetScript("OnClick", function(self)
-        ns.db[key] = self:GetChecked() and true or false
-        after()
-    end)
-    return cb
+-- The panel writer: a cursor down the content frame; each row places its label and control and moves on.
+local function writer(c)
+    local w = { y = -16 }
+
+    function w.title()
+        local t = text(c, "MCP Pal", LX, w.y, "GameFontNormalHuge")
+        t:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+        local sub = text(c, "Swap, use and recharge the Manual Crowd Pummeler.", LX, w.y - 30)
+        sub:SetTextColor(GREY[1], GREY[2], GREY[3])
+        w.y = w.y - 64
+    end
+
+    function w.section(name)
+        local h = text(c, name:upper(), LX, w.y, "GameFontNormalSmall")
+        h:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+        local rule = c:CreateTexture(nil, "ARTWORK")
+        rule:SetColorTexture(RULE[1], RULE[2], RULE[3])
+        rule:SetHeight(1)
+        rule:SetPoint("TOPLEFT", LX, w.y - 16)
+        rule:SetPoint("TOPRIGHT", -LX, w.y - 16)
+        w.y = w.y - 28
+    end
+
+    -- a row of height h: the label is centred on the row, the control's top is at the returned y
+    function w.row(label, h)
+        local y = w.y
+        text(c, label, LX, y - math.floor((h - 12) / 2))
+        w.y = y - h
+        return y
+    end
+
+    function w.check(label, key, after)
+        local y = w.row(label, 32)
+        local cb = CreateFrame("CheckButton", nil, c, "UICheckButtonTemplate")
+        cb:SetSize(26, 26)
+        cb:SetPoint("TOPLEFT", CX - 4, y - 3)
+        cb:SetScript("OnClick", function(self)
+            ns.db[key] = self:GetChecked() and true or false
+            after()
+        end)
+        return cb
+    end
+
+    function w.slider(label, name, lo, hi, onValue)
+        local y = w.row(label, 36)
+        local sl = CreateFrame("Slider", name, c, "OptionsSliderTemplate")
+        sl:SetPoint("TOPLEFT", CX, y - 12)
+        sl:SetWidth(200)
+        sl:SetMinMaxValues(lo, hi)
+        sl:SetValueStep(5)
+        sl:SetObeyStepOnDrag(true)
+        for _, k in ipairs({ "Low", "High", "Text" }) do -- the template's own min/max/title texts: the row says it
+            local fs = name and _G[name .. k]
+            if fs then fs:SetText("") end
+        end
+        local pct = text(c, "", CX + 214, y - 11)
+        pct:SetTextColor(GREY[1], GREY[2], GREY[3])
+        sl:SetScript("OnValueChanged", function(_, v)
+            pct:SetText(v .. "%")
+            onValue(v / 100)
+        end)
+        return sl
+    end
+
+    function w.button(label, caption, fn)
+        local y = w.row(label, 32)
+        local b = CreateFrame("Button", nil, c, "UIPanelButtonTemplate")
+        b:SetSize(130, 24)
+        b:SetPoint("TOPLEFT", CX, y - 4)
+        b:SetText(caption)
+        b:SetScript("OnClick", fn)
+        return b
+    end
+
+    -- picture tiles: options = { { key, caption, texture or function }, ... }; one is chosen
+    function w.tiles(label, options, current, choose)
+        local y = w.row(label, 84)
+        local tiles = {}
+        local function paint()
+            for _, t in ipairs(tiles) do
+                t.sel = t.key == current()
+                box(t, t.sel and { 0.16, 0.14, 0.09 } or { 0.10, 0.11, 0.13 }, t.sel and GOLD or RULE)
+                t.caption:SetTextColor(t.sel and 1 or GREY[1], t.sel and 1 or GREY[2], t.sel and 1 or GREY[3])
+                local tex = t.texture
+                if type(tex) == "function" then tex = tex() end
+                t.icon:SetTexture(tex)
+            end
+        end
+        for i, o in ipairs(options) do
+            local t = CreateFrame("Button", nil, c, "BackdropTemplate")
+            t:SetSize(64, 76)
+            t:SetPoint("TOPLEFT", CX + (i - 1) * 72, y - 4)
+            t.key, t.texture = o[1], o[3]
+            t.icon = t:CreateTexture(nil, "ARTWORK")
+            t.icon:SetSize(44, 44)
+            t.icon:SetPoint("TOP", 0, -6)
+            t.caption = t:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+            t.caption:SetPoint("BOTTOM", 0, 7)
+            t.caption:SetText(o[2])
+            t:SetScript("OnClick", function()
+                choose(o[1])
+                paint()
+            end)
+            tiles[i] = t
+        end
+        tiles.paint = paint
+        return tiles
+    end
+
+    function w.code(label, macro)
+        local y = w.row(label, 28)
+        local chip = CreateFrame("Frame", nil, c, "BackdropTemplate")
+        box(chip, { 0.06, 0.07, 0.08 }, RULE)
+        local fs = chip:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+        fs:SetPoint("LEFT", 8, 0)
+        fs:SetText(macro)
+        chip:SetSize(fs:GetStringWidth() + 16, 22)
+        chip:SetPoint("TOPLEFT", CX, y - 3)
+    end
+
+    function w.hint(str)
+        text(c, str, CX, w.y - 2, "GameFontDisableSmall")
+        w.y = w.y - 22
+    end
+
+    function w.gap(px) w.y = w.y - px end
+    return w
 end
 
-local function itemSlot(parent, key, text, y)
-    label(parent, text, 16, y - 12)
-    local b = CreateFrame("Button", nil, parent)
+-- One weapon row: a drop slot, the item ID, the item's name and a clear button; errors show under the ID.
+local function itemRow(w, c, key, label)
+    local y = w.row(label, 56)
+    local b = CreateFrame("Button", nil, c, "BackdropTemplate")
     b:SetSize(40, 40)
-    b:SetPoint("TOPLEFT", 170, y)
+    b:SetPoint("TOPLEFT", CX, y - 4)
+    box(b, { 0.06, 0.07, 0.08 }, { 0.29, 0.31, 0.35 })
     b.icon = b:CreateTexture(nil, "ARTWORK")
-    b.icon:SetAllPoints()
-    b.plus = b:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    b.icon:SetPoint("TOPLEFT", 1, -1)
+    b.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+    b.plus = b:CreateFontString(nil, "OVERLAY", "GameFontDisableLarge")
     b.plus:SetPoint("CENTER")
     b.plus:SetText("+")
-    local edit = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
-    edit:SetSize(80, 24)
-    edit:SetPoint("TOPLEFT", 232, y - 8)
+    local edit = CreateFrame("EditBox", nil, c, "InputBoxTemplate")
+    edit:SetSize(70, 24)
+    edit:SetPoint("TOPLEFT", CX + 58, y - 12)
     edit:SetAutoFocus(false)
     edit:SetNumeric(false) -- numeric boxes drop bad text silently; we want the message
-    local clear = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-    clear:SetSize(28, 24)
-    clear:SetPoint("TOPLEFT", 324, y - 8)
+    local name = text(c, "", CX + 140, y - 18)
+    name:SetTextColor(GREY[1], GREY[2], GREY[3])
+    local clear = CreateFrame("Button", nil, c, "UIPanelButtonTemplate")
+    clear:SetSize(24, 24)
+    clear:SetPoint("TOPLEFT", WIDTH - LX - 24, y - 12)
     clear:SetText("×")
-    local err = label(parent, "", 232, y - 36, "GameFontRedSmall")
-    local slot = { button = b, edit = edit, clear = clear, err = err }
+    local err = text(c, "", CX + 52, y - 40, "GameFontRedSmall")
+    local slot = { button = b, edit = edit, clear = clear, err = err, name = name }
     Settings_.slots[key] = slot
 
     function slot.Update()
         local id = ns.db[key]
         b.icon:SetTexture(id and ns.Items.Icon(id) or nil)
         b.icon:SetShown(id ~= nil)
-        b.plus:SetShown(id == nil) -- empty: "+" (dashed border is part of the template art)
+        b.plus:SetShown(id == nil)
         edit:SetText(id and tostring(id) or "")
+        local n = id and C_Item.GetItemNameByID(id)
+        name:SetText(type(n) == "string" and not issecretvalue(n) and n or "")
     end
     local function apply(value)
         local ok, msg = Settings_.SetItem(key, value)
@@ -114,101 +249,64 @@ end
 
 local function build()
     local p = CreateFrame("Frame")
-    local t = label(p, "MCP Pal", 16, -16, "GameFontNormalHuge")
-    t:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+    local scroll = CreateFrame("ScrollFrame", nil, p, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 0, -4)
+    scroll:SetPoint("BOTTOMRIGHT", -28, 4)
+    local c = CreateFrame("Frame", nil, scroll)
+    scroll:SetScrollChild(c)
+    local w = writer(c)
 
-    header(p, "DISPLAY", -50)
-    local lock = checkbox(p, "Lock position", -76, "locked", function() layout() end)
-    label(p, "Scale", 16, -108)
-    local s = CreateFrame("Slider", "MCPPalScale", p, "OptionsSliderTemplate")
-    s:SetPoint("TOPLEFT", 170, -108)
-    s:SetWidth(200)
-    s:SetMinMaxValues(50, 200)
-    s:SetValueStep(5)
-    s:SetObeyStepOnDrag(true)
-    local pct = label(p, "", 380, -108)
-    s:SetScript("OnValueChanged", function(_, v)
-        pct:SetText(v .. "%")
-        ns.db.scale = v / 100
-        layout()
-    end)
-    Settings_.scale = s
+    w.title()
+    w.section("Frame")
+    local lock = w.check("Lock position", "locked", layout)
+    local scale = w.slider("Scale", "MCPPalScale", 50, 200, function(v) ns.db.scale = v; layout() end)
+    local opacity = w.slider("Opacity", "MCPPalOpacity", 0, 100, function(v) ns.db.alpha = v; layout() end)
+    w.button("Position", "Reset position", function() ns.Frame.ResetPosition() end)
+    Settings_.scale, Settings_.opacity = scale, opacity
 
-    label(p, "Opacity", 16, -142)
-    local op = CreateFrame("Slider", "MCPPalOpacity", p, "OptionsSliderTemplate")
-    op:SetPoint("TOPLEFT", 170, -142)
-    op:SetWidth(200)
-    op:SetMinMaxValues(0, 100)
-    op:SetValueStep(5)
-    op:SetObeyStepOnDrag(true)
-    local opct = label(p, "", 380, -142)
-    op:SetScript("OnValueChanged", function(_, v)
-        opct:SetText(v .. "%")
-        ns.db.alpha = v / 100
-        layout()
-    end)
-    Settings_.opacity = op
-    label(p, "At 0% the frame is invisible but still works: clicks and /click macros go through.", 16, -164,
-        "GameFontDisableSmall")
-
-    label(p, "Icon style", 16, -184)
-    local radios = {}
+    w.gap(16)
+    w.section("Look")
+    local styleOptions = {}
     for i, st in ipairs(STYLES) do
-        local r = CreateFrame("CheckButton", nil, p, "UIRadioButtonTemplate")
-        r:SetPoint("TOPLEFT", 16 + (i - 1) * 120, -206)
-        label(p, st[2], 40 + (i - 1) * 120, -210)
-        r:SetScript("OnClick", function()
-            ns.db.style = st[1]
-            for _, o in ipairs(radios) do o.btn:SetChecked(o.key == st[1]) end
-            refresh()
-        end)
-        radios[i] = { btn = r, key = st[1] }
+        local tex = st[1] == "game" and function() return ns.Items.Icon(ns.db.swapItem) or 134400 end
+            or ns.Icons.Texture(st[1], "mcp")
+        styleOptions[i] = { st[1], st[2], tex }
     end
-    label(p, "Game icons uses the items' own icons; the others draw MCP Pal's icon set.", 16, -236,
-        "GameFontDisableSmall")
-    local anim = checkbox(p, "Animated border", -260, "animate", refresh)
-    label(p, "Charges", 230, -264)
-    local chargeRadios = {}
-    for i, o in ipairs({ { "bar", "Bar" }, { "pips", "Pips" } }) do
-        local r = CreateFrame("CheckButton", nil, p, "UIRadioButtonTemplate")
-        r:SetPoint("TOPLEFT", 290 + (i - 1) * 80, -260)
-        label(p, o[2], 314 + (i - 1) * 80, -264)
-        r:SetScript("OnClick", function()
-            ns.db.chargeStyle = o[1]
-            for _, c in ipairs(chargeRadios) do c.btn:SetChecked(c.key == o[1]) end
-            refresh()
-        end)
-        chargeRadios[i] = { btn = r, key = o[1] }
-    end
-    Settings_.chargeRadios = chargeRadios
-    local reset = CreateFrame("Button", nil, p, "UIPanelButtonTemplate")
-    reset:SetSize(120, 24)
-    reset:SetPoint("TOPLEFT", 16, -290)
-    reset:SetText("Reset position")
-    reset:SetScript("OnClick", function() ns.Frame.ResetPosition() end)
+    local styles = w.tiles("Icon style", styleOptions, function() return ns.db.style end,
+        function(k) ns.db.style = k; refresh() end)
+    w.gap(4)
+    local chargeOptions = { { "bar", "Bar", MEDIA .. "preview_bar" }, { "pips", "Pips", MEDIA .. "preview_pips" } }
+    local charges = w.tiles("Charges", chargeOptions, function() return ns.db.chargeStyle end,
+        function(k) ns.db.chargeStyle = k; refresh() end)
+    local anim = w.check("Animated border", "animate", refresh)
+    Settings_.styleTiles, Settings_.chargeTiles = styles, charges
 
-    header(p, "GLOW", -330)
-    local boss = checkbox(p, "Glow only in boss fights", -356, "bossOnly", refresh)
+    w.gap(16)
+    w.section("Glow")
+    local boss = w.check("Boss fights only", "bossOnly", refresh)
 
-    header(p, "WEAPONS", -396)
-    itemSlot(p, "swapItem", "Swap-in weapon", -422)
-    itemSlot(p, "defaultItem", "Default weapon", -486)
-    label(p, "Drag a weapon from your bags onto a slot, or type its item ID. The default weapon is only used until "
-        .. "MCP Pal has seen you wield another weapon.", 16, -548, "GameFontDisableSmall")
+    w.gap(16)
+    w.section("Weapons")
+    itemRow(w, c, "swapItem", "Swap-in weapon")
+    itemRow(w, c, "defaultItem", "Default weapon")
+    w.hint("Drag a weapon from your bags onto a slot, or type its item ID and press Enter.")
 
-    header(p, "MACROS FOR YOUR BARS", -586)
-    label(p, "Use: /click MCPPalUse   Swap: /click MCPPalSwap   Battery: /click MCPPalBattery", 16, -612)
-    label(p, "Icons from game-icons.net by Lorc and Delapouite, CC BY 3.0.", 16, -648, "GameFontDisableSmall")
+    w.gap(16)
+    w.section("Macros for your bars")
+    w.code("Use", "/click MCPPalUse")
+    w.code("Swap", "/click MCPPalSwap")
+    w.code("Battery", "/click MCPPalBattery")
+    c:SetSize(WIDTH, -w.y + 16)
 
     -- re-read the db every time the panel opens
     p:SetScript("OnShow", function()
         lock:SetChecked(ns.db.locked)
         anim:SetChecked(ns.db.animate)
         boss:SetChecked(ns.db.bossOnly)
-        s:SetValue(math.floor(ns.db.scale * 100 + 0.5))
-        op:SetValue(math.floor(ns.db.alpha * 100 + 0.5))
-        for _, o in ipairs(radios) do o.btn:SetChecked(o.key == ns.db.style) end
-        for _, o in ipairs(chargeRadios) do o.btn:SetChecked(o.key == ns.db.chargeStyle) end
+        scale:SetValue(math.floor(ns.db.scale * 100 + 0.5))
+        opacity:SetValue(math.floor(ns.db.alpha * 100 + 0.5))
+        styles.paint()
+        charges.paint()
         for _, slot in pairs(Settings_.slots) do slot.Update() end
     end)
     return p

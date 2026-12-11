@@ -154,6 +154,27 @@ def render_all(out):
     for state, full in (("empty", False), ("full", True)):
         save_tga(render_raw(slot(full), 64, 32), out / f"slot_{state}.tga")
         save_tga(render_raw(pip(full), 32, 32), out / f"pip_{state}.tga")
+    save_tga(preview(out, "bar"), out / "preview_bar.tga")
+    save_tga(preview(out, "pips"), out / "preview_pips.tga")
+
+
+def preview(out, kind):
+    """64x64 picture for the settings' Charges choice: the engraved icon with two of three charges."""
+    def tex(name, w, h):
+        return Image.open(out / f"{name}.tga").convert("RGBA").resize((round(w), round(h)), Image.LANCZOS)
+    im, s = Image.new("RGBA", (64, 64), (0, 0, 0, 0)), 44
+    x0, k = (64 - s) // 2, s / 64
+    if kind == "bar":
+        im.alpha_composite(tex("engraved/tab", s, s / 4), (x0, 2 + s - 1))
+    im.alpha_composite(tex("engraved/mcp", s, s), (x0, 2))
+    for i in range(3):
+        state = "full" if i < 2 else "empty"
+        if kind == "bar":
+            im.alpha_composite(tex(f"slot_{state}", 12.67 * k, 6.33 * k),
+                               (round(x0 + (11 + i * 14.67) * k), round(2 + s - 1 + 4.6 * k)))
+        else:
+            im.alpha_composite(tex(f"pip_{state}", 11, 11), (round(32 - 5.5 + (i - 1) * 13), 2 + s + 4))
+    return im
 
 
 if __name__ == "__main__":

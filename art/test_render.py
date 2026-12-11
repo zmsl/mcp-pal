@@ -13,6 +13,7 @@ def expected():
     for state in ("empty", "full"):
         names[f"slot_{state}.tga"] = (64, 32)
         names[f"pip_{state}.tga"] = (32, 32)
+    names["preview_bar.tga"] = names["preview_pips.tga"] = (64, 64)
     return names
 
 
@@ -28,7 +29,7 @@ class RenderTest(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_files_sizes_mode(self):
-        self.assertEqual(len(expected()), 49)
+        self.assertEqual(len(expected()), 51)
         for name, size in expected().items():
             with Image.open(self.out / name) as im:
                 self.assertEqual(im.size, size, name)

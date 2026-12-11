@@ -164,9 +164,11 @@ function Frame:GetChecked() return self.checked end
 function Frame:SetValue(v) self.value = v end
 function Frame:GetValue() return self.value end
 function Frame:GetText() return self.text or "" end
+function Frame:GetStringWidth() return #(self.text or "") * 6 end
+function Frame:SetScrollChild(child) self.child = child end
 function Frame.Enable() end
 for _, n in ipairs({ "SetNumeric", "SetAutoFocus", "SetMinMaxValues", "SetValueStep", "SetObeyStepOnDrag", "ClearFocus",
-    "SetNormalTexture", "SetMaxLetters", "SetWidth", "SetCursor" }) do
+    "SetNormalTexture", "SetMaxLetters", "SetWidth", "SetCursor", "SetHeight", "SetBackdropColor" }) do
     Frame[n] = function() end
 end
 function wipe(t) for k in pairs(t) do t[k] = nil end return t end
