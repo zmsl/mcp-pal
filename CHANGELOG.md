@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## v1.0.3
+
+- **Out of the way:** the frame hides while you have no Manual Crowd Pummeler equipped or in your bags, and comes back when you do. Untick Lock position to show it anyway for placing. Picked up mid-fight, it appears when combat ends.
+
 ## v1.0.2
 
 - **Cooldown numbers** (new option under Look, on by default): while the Pummeler's cooldown swipe runs, the Use icon shows the time left, "3m" and then seconds, like the game's action buttons. The 30-second Haste countdown still takes the spot while it runs.
