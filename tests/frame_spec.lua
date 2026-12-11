@@ -59,6 +59,23 @@ describe("Refresh state", function()
         ns.state.onSwapIn, ns.state.charges = true, nil
         ns.Frame.Refresh()
         assert.is_false(P.pips[1].bg.shown)
+        assert.is_false(P.pips[1].hole.shown)
+    end)
+    it("hides the bar off the Pummeler; 0 charges shows three empty segments", function()
+        ns.state.onSwapIn, ns.state.charges = false, 3
+        ns.Frame.Refresh()
+        assert.is_false(P.pips[1].bg.shown)
+        ns.state.onSwapIn, ns.state.charges = true, 0
+        ns.Frame.Refresh()
+        assert.is_true(P.pips[1].bg.shown and P.pips[3].hole.shown)
+        assert.equal(0, pipsFilled())
+    end)
+    it("the bar spans the icon width, a quarter of its height, under it", function()
+        local first, last = P.pips[1].bg, P.pips[3].bg
+        assert.equal(14, first.h)
+        assert.near(56, 3 * first.w + 4, 0.001)
+        assert.same({ "TOPLEFT", P.use, "BOTTOMLEFT", 0, -2 }, first.point)
+        assert.near(56 - first.w, last.point[4], 0.001)
     end)
     it("fills pips from charges", function()
         ns.state.onSwapIn, ns.state.charges = true, 2

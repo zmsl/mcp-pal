@@ -42,7 +42,7 @@ icons, options in the game's AddOns settings, and a wider audience.
 ## What the player sees
 
 **Centre (Use, `MCPPalUse`).** Shows the main-hand weapon. Click: `/use 16` (uses the Pummeler when it is equipped).
-- With the Pummeler equipped: three charge pips under it (filled = charge left). Pips hide when charges cannot be read.
+- With the Pummeler equipped: a charge bar under it, the icon's width and a quarter of its height, three segments (filled = charge left). The bar hides when charges cannot be read. (Owner 2026-12-11, replaces three pips.)
 - After a use: a 30 s countdown on the icon (simple timer from the click; the Haste buff lasts 30 s).
 - Animated electric border when the next useful click is here: Pummeler equipped, not used since equipping, charges left.
 

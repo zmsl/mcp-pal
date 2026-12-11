@@ -54,6 +54,8 @@ end
 local function text(parent, size, point, rel, x, y)
     local fs = parent:CreateFontString(nil, "OVERLAY")
     fs:SetFont(FONT, size, "OUTLINE")
+    fs:SetShadowOffset(1, -1) -- a hard shadow under the outline keeps numbers readable on light icons
+    fs:SetShadowColor(0, 0, 0, 1)
     fs:SetPoint(point, rel, point, x, y)
     return fs
 end
@@ -122,15 +124,19 @@ function Frame.Create()
     over:SetAllPoints()
     over:SetFrameLevel(P.cd:GetFrameLevel() + 1)
     P.countdown = text(over, 22, "CENTER", b.use, 0, 0)
-    P.count = text(b.battery, 11, "BOTTOMRIGHT", b.battery, -2, 2)
+    P.count = text(b.battery, 12, "BOTTOMRIGHT", b.battery, -2, 2)
+    -- charge bar under the Pummeler icon: three gold-edged segments, a quarter of the icon tall
+    local size = b.use:GetWidth()
+    local segH, gap = math.floor(size * 0.25 + 0.5), 2
+    local segW = (size - 2 * gap) / 3
     for i = 1, 3 do
         local bg = f:CreateTexture(nil, "ARTWORK")
-        bg:SetSize(9, 9)
-        bg:SetPoint("TOP", b.use, "BOTTOM", (i - 2) * 14, -7)
+        bg:SetSize(segW, segH)
+        bg:SetPoint("TOPLEFT", b.use, "BOTTOMLEFT", (i - 1) * (segW + gap), -2)
         bg:SetColorTexture(GOLD[1], GOLD[2], GOLD[3])
-        local hole = f:CreateTexture(nil, "OVERLAY")
-        hole:SetSize(6, 6)
-        hole:SetPoint("CENTER", bg, "CENTER", 0, 0)
+        local hole = f:CreateTexture(nil, "OVERLAY") -- the empty look: a dark inset inside the gold edge
+        hole:SetPoint("TOPLEFT", bg, "TOPLEFT", 1, -1)
+        hole:SetPoint("BOTTOMRIGHT", bg, "BOTTOMRIGHT", -1, 1)
         hole:SetColorTexture(0.06, 0.07, 0.09)
         P.pips[i] = { bg = bg, hole = hole }
     end
@@ -194,7 +200,7 @@ function Frame.Refresh()
     local filled = type(st.charges) == "number" and st.onSwapIn and math.min(st.charges, 3)
     for i, pip in ipairs(P.pips) do
         pip.bg:SetShown(filled and true or false)
-        pip.hole:SetShown(not filled or i > filled)
+        pip.hole:SetShown(filled and i > filled or false)
     end
 
     local secs = left > 0 and math.ceil(left) or 0

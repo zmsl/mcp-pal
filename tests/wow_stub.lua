@@ -67,9 +67,12 @@ end
 function Frame:GetScript(n) return self.scripts[n] end
 function Frame:SetCooldown(start, dur) self.cd = { start, dur } end
 function Frame:Clear() self.cd = nil end
-for _, n in ipairs({ "SetSize", "SetFrameLevel", "SetAllPoints", "SetMovable", "SetClampedToScreen", "ClearAllPoints",
+function Frame:SetSize(w, h) self.w, self.h = w, h end
+function Frame:GetWidth() return self.w or 0 end
+for _, n in ipairs({ "SetFrameLevel", "SetAllPoints", "SetMovable", "SetClampedToScreen", "ClearAllPoints",
     "SetFont", "SetJustifyH", "SetTextColor", "SetColorTexture", "SetBackdrop",
-    "SetBackdropBorderColor", "SetFrameStrata", "SetHideCountdownNumbers", "SetDrawEdge", "SetDrawBling" }) do
+    "SetBackdropBorderColor", "SetFrameStrata", "SetHideCountdownNumbers", "SetDrawEdge", "SetDrawBling",
+    "SetShadowOffset", "SetShadowColor" }) do
     Frame[n] = function() end
 end
 
