@@ -13,9 +13,10 @@ function Logic.parseCharges(lines)
     for _, line in ipairs(lines) do
         -- the client may wrap a line in colour codes or pad it; read the bare text
         line = line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):match("^%s*(.-)%s*$")
-        local n = line:match("^(%d+) Charges?")
+        -- any non-letter gap: the client may join "3" and "Charges" with a non-breaking space
+        local n = line:match("^(%d+)[^%w]+Charges?$")
         if n then return tonumber(n) end
-        if line == "No charges" then return 0 end
+        if line:match("^No[^%w]+charges$") then return 0 end
     end
     return nil
 end
