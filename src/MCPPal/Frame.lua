@@ -145,7 +145,7 @@ function Frame.Create()
     for i = 1, 3 do
         local x = (11 + (i - 1) * 14.67) * k
         P.bars[i] = art(f, "ARTWORK", 1, 12.67 * k, 6.33 * k, "TOPLEFT", b.use, "BOTTOMLEFT", x, 1 - 4.6 * k)
-        P.dots[i] = art(f, "ARTWORK", 0, 11, 11, "TOP", b.use, "BOTTOM", (i - 2) * 15, -5)
+        P.dots[i] = art(f, "ARTWORK", 0, 13, 13, "TOP", b.use, "BOTTOM", (i - 2) * 16, -4)
     end
     P.pips = P.bars
     P.useBorder = newBorder(f, b.use, 112)
