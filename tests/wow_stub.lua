@@ -69,7 +69,7 @@ function Frame:SetCooldown(start, dur) self.cd = { start, dur } end
 function Frame:Clear() self.cd = nil end
 for _, n in ipairs({ "SetSize", "SetFrameLevel", "SetAllPoints", "SetMovable", "SetClampedToScreen", "ClearAllPoints",
     "SetFont", "SetJustifyH", "SetTextColor", "SetColorTexture", "SetBackdrop",
-    "SetBackdropBorderColor", "SetFrameStrata", "SetHideCountdownNumbers" }) do
+    "SetBackdropBorderColor", "SetFrameStrata", "SetHideCountdownNumbers", "SetDrawEdge", "SetDrawBling" }) do
     Frame[n] = function() end
 end
 

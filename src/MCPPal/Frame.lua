@@ -116,6 +116,8 @@ function Frame.Create()
     P.cd = CreateFrame("Cooldown", nil, b.use, "CooldownFrameTemplate")
     P.cd:SetAllPoints(b.use.icon)
     P.cd:SetHideCountdownNumbers(true) -- the number on this icon is the haste countdown
+    P.cd:SetDrawEdge(false) -- as Blizzard's action buttons: the template's edge is charge-cooldown art
+    P.cd:SetDrawBling(false)
     local over = CreateFrame("Frame", nil, b.use) -- keeps the haste number above the swipe
     over:SetAllPoints()
     over:SetFrameLevel(P.cd:GetFrameLevel() + 1)
