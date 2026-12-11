@@ -3,7 +3,7 @@ local addonName, ns = ...
 
 ns.DEFAULTS = {
     version = 1, locked = true, scale = 1, alpha = 1, style = "engraved", animate = true,
-    bossOnly = true, combatOnly = true, sideAlign = "middle",
+    bossOnly = true, combatOnly = true, sideAlign = "middle", cdNumbers = true,
     swapItem = 9449, defaultItem = nil, chargeStyle = "bar", point = { "CENTER", "CENTER", 0, -180 },
 }
 

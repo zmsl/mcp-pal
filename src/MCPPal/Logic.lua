@@ -59,6 +59,12 @@ function Logic.startsCountdown(onSwapIn, charges)
     return onSwapIn and (charges == nil or charges > 0)
 end
 
+-- Cooldown numbers as the game's action buttons show them: whole minutes rounded up from a minute, then seconds.
+function Logic.cooldownText(left)
+    if left > 60 then return math.ceil(left / 60) .. "m" end
+    return tostring(math.ceil(left))
+end
+
 -- Battery: an empty Pummeler (equipped or in the bags) and a battery to put in it. Not gated by combat or boss.
 function Logic.batteryGlow(charges, batteries)
     return charges == 0 and batteries > 0

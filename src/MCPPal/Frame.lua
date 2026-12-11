@@ -126,7 +126,7 @@ function Frame.Create()
     P = { frame = f, use = b.use, swap = b.swap, battery = b.battery }
     P.cd = CreateFrame("Cooldown", nil, b.use, "CooldownFrameTemplate")
     P.cd:SetAllPoints(b.use.icon)
-    P.cd:SetHideCountdownNumbers(true) -- the number on this icon is the haste countdown
+    P.cd:SetHideCountdownNumbers(true) -- our own text shows the numbers (haste first, then the cooldown)
     P.cd:SetDrawEdge(false) -- as Blizzard's action buttons: the template's edge is charge-cooldown art
     P.cd:SetDrawBling(false)
     local over = CreateFrame("Frame", nil, b.use) -- keeps the haste number above the swipe
@@ -215,10 +215,14 @@ function Frame.Refresh()
         other[i]:SetShown(false)
     end
 
-    local secs = left > 0 and math.ceil(left) or 0
-    if secs ~= lastCd then lastCd = secs; P.countdown:SetText(secs > 0 and tostring(secs) or "") end
-
     local swipeStart, swipeDur = Items.UseCooldown()
+    local cdLeft = 0
+    if swipeStart and db.cdNumbers then cdLeft = swipeStart + swipeDur - GetTime() end
+    -- one number on the icon: the haste countdown while it runs, else the cooldown left
+    local label = ""
+    if left > 0 then label = tostring(math.ceil(left)) elseif cdLeft > 0 then label = ns.Logic.cooldownText(cdLeft) end
+    if label ~= lastCd then lastCd = label; P.countdown:SetText(label) end
+
     if swipeStart ~= lastSwipeStart or swipeDur ~= lastSwipeDur then
         lastSwipeStart, lastSwipeDur = swipeStart, swipeDur
         if swipeStart then P.cd:SetCooldown(swipeStart, swipeDur) else P.cd:Clear() end
@@ -232,9 +236,10 @@ function Frame.Refresh()
     setBorder(P.swapBorder, swapGlow, db.animate)
     setBorder(P.batteryBorder, ns.Logic.batteryGlow(st.charges, n), db.animate)
 
-    if left > 0 and not ticker then
+    local running = left > 0 or cdLeft > 0
+    if running and not ticker then
         ticker = C_Timer.NewTicker(TICK, Frame.Refresh)
-    elseif left <= 0 and ticker then
+    elseif not running and ticker then
         ticker:Cancel()
         ticker = nil
     end

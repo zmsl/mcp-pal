@@ -309,8 +309,10 @@ local function build()
         function(k) ns.db.chargeStyle = k; refresh() end)
     local sides = w.choice("Side icons", { { "top", "Top" }, { "middle", "Middle" }, { "bottom", "Bottom" } },
         function() return ns.db.sideAlign end, function(k) ns.db.sideAlign = k; layout() end)
+    local cdNumbers = w.check("Cooldown numbers", "cdNumbers", refresh)
     local anim = w.check("Animated border", "animate", refresh)
     Settings_.styleTiles, Settings_.chargeTiles, Settings_.sideChoice = styles, charges, sides
+    Settings_.cdNumbers = cdNumbers
 
     w.gap(16)
     w.section("Glow")
@@ -336,6 +338,7 @@ local function build()
         anim:SetChecked(ns.db.animate)
         boss:SetChecked(ns.db.bossOnly)
         combat:SetChecked(ns.db.combatOnly)
+        cdNumbers:SetChecked(ns.db.cdNumbers)
         scale:SetValue(math.floor(ns.db.scale * 100 + 0.5))
         opacity:SetValue(math.floor(ns.db.alpha * 100 + 0.5))
         styles.paint()

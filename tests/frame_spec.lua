@@ -347,4 +347,33 @@ describe("use cooldown swipe", function()
     it("the haste countdown text sits above the swipe", function()
         assert.is_true(P.countdown.parent ~= P.use)
     end)
+    it("shows the cooldown left while the swipe runs, and keeps ticking until it ends", function()
+        ns.state.onSwapIn = true
+        StubGame.invCd = { [16] = { 50, 180, 1 } } -- 130 s left at now = 100
+        ns.Frame.Refresh()
+        assert.equal("3m", P.countdown.text)
+        local t = StubGame.tickers[#StubGame.tickers] -- the one live ticker (earlier specs' stay in the list)
+        assert.is_falsy(t.cancelled)
+        StubGame.now = 200 -- 30 s left
+        t.fn()
+        assert.equal("30", P.countdown.text)
+        StubGame.now = 231
+        t.fn()
+        assert.equal("", P.countdown.text)
+        assert.is_true(t.cancelled)
+    end)
+    it("the haste countdown wins over the cooldown numbers", function()
+        ns.state.onSwapIn, ns.state.usedAt = true, 95
+        StubGame.invCd = { [16] = { 95, 180, 1 } }
+        ns.Frame.Refresh()
+        assert.equal("25", P.countdown.text)
+    end)
+    it("cooldown numbers off shows no number for the swipe", function()
+        ns.db.cdNumbers = false
+        ns.state.onSwapIn = true
+        StubGame.invCd = { [16] = { 50, 180, 1 } }
+        ns.Frame.Refresh()
+        assert.equal("", P.countdown.text)
+        assert.same({ 50, 180 }, P.cd.cd)
+    end)
 end)
