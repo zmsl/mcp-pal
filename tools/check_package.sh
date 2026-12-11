@@ -9,7 +9,7 @@ for f in MCPPal.toc Media/engraved/mcp.tga CREDITS.txt LICENSE; do need "MCPPal/
 for bad in '^MCPPal/src/' '(^|/)tests/' '(^|/)art/' '(^|/)tools/' '^MCPPal/docs/' '^MCPPal/Makefile$' '^MCPPal/\.'; do
     if grep -qE "$bad" <<<"$list"; then echo "unexpected: $(grep -E "$bad" <<<"$list" | head -3)"; fail=1; fi
 done
-ver=$(basename "$zip" .zip); ver=${ver#MCPPal-}
+ver=$(basename "$zip" .zip); ver=${ver#MCPPal-}; ver=${ver%-forever} # the packager adds the client flavour
 v=$(unzip -p "$zip" MCPPal/MCPPal.toc | tr -d '\r' | sed -n 's/^## Version: //p')
 [ "$v" = "$ver" ] || { echo "MCPPal.toc Version '$v' != zip version '$ver'"; fail=1; }
 [ $fail -eq 0 ] && echo "package ok: $zip"

@@ -61,5 +61,26 @@ class CfUpload(unittest.TestCase):
         self.assertEqual(cf_upload.version_id(versions), 2)
 
 
+class CheckPackage(unittest.TestCase):
+    def run_check(self, zip_name, version):
+        import zipfile
+        with tempfile.TemporaryDirectory() as d:
+            z = os.path.join(d, zip_name)
+            with zipfile.ZipFile(z, "w") as f:
+                f.writestr("MCPPal/MCPPal.toc", "## Interface: 16001\r\n## Version: %s\r\n" % version)
+                for n in ("Media/engraved/mcp.tga", "CREDITS.txt", "LICENSE"):
+                    f.writestr("MCPPal/" + n, "x")
+            script = os.path.join(os.path.dirname(__file__), "check_package.sh")
+            return subprocess.run(["bash", script, z], capture_output=True, text=True)
+
+    def test_packager_flavor_suffix_is_not_part_of_the_version(self):
+        r = self.run_check("MCPPal-v1.0.0-forever.zip", "v1.0.0")
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_version_mismatch_fails(self):
+        r = self.run_check("MCPPal-v1.0.1-forever.zip", "v1.0.0")
+        self.assertEqual(r.returncode, 1)
+
+
 if __name__ == "__main__":
     unittest.main()
