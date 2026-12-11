@@ -269,6 +269,17 @@ describe("use cooldown swipe", function()
         ns.Frame.Refresh()
         assert.is_nil(P.cd.cd)
     end)
+    it("a player inventory change re-reads the charges (a use spends one)", function()
+        StubGame.inv[16], StubGame.invTooltip[16] = PUMMELER, { "3 |4Charge:Charges;" }
+        hub:Fire("UNIT_INVENTORY_CHANGED", "player")
+        assert.equal(3, ns.state.charges)
+        StubGame.invTooltip[16] = { "2 |4Charge:Charges;" }
+        hub:Fire("UNIT_INVENTORY_CHANGED", "target")
+        assert.equal(3, ns.state.charges)
+        hub:Fire("UNIT_INVENTORY_CHANGED", "player")
+        assert.equal(2, ns.state.charges)
+        assert.equal(2, pipsFilled())
+    end)
     it("an item-cooldown event refreshes the swipe", function()
         ns.state.onSwapIn = true
         StubGame.invCd = { [16] = { 99, 180, 1 } }

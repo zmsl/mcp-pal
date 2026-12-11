@@ -12,7 +12,9 @@ local SHAPES = { [0] = "axe", [1] = "axe", [4] = "mace", [5] = "mace", [6] = "po
 function Logic.parseCharges(lines)
     for _, line in ipairs(lines) do
         -- the client may wrap a line in colour codes or pad it; read the bare text
-        line = line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):match("^%s*(.-)%s*$")
+        -- the live tooltip sends "3 |4Charge:Charges;" (the client's plural code): keep the plural word
+        line = line:gsub("|4[^:;]*:([^;]*);", "%1"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+            :match("^%s*(.-)%s*$")
         -- any non-letter gap: the client may join "3" and "Charges" with a non-breaking space
         local n = line:match("^(%d+)[^%w]+Charges?$")
         if n then return tonumber(n) end

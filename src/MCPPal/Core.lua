@@ -98,6 +98,10 @@ ns.On("PLAYER_LOGIN", function()
         ns.Frame.ApplyLayout()
     end)
 end)
+-- charges live on the equipped item: a use changes them without a bag event
+ns.On("UNIT_INVENTORY_CHANGED", function(unit)
+    if not issecretvalue(unit) and unit == "player" then refreshAll() end
+end)
 ns.On("BAG_UPDATE_COOLDOWN", function() if ns.Frame then ns.Frame.Refresh() end end)
 for _, e in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "ENCOUNTER_START", "ENCOUNTER_END",
     "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD" }) do

@@ -210,13 +210,6 @@ local function status()
     ns.Print(("main hand %s, swap-in %s, equipped %s, charges %s (read now: %s), cooldown %s"):format(
         tostring(I.MainHand()), tostring(ns.db.swapItem), tostring(st.onSwapIn), tostring(st.charges),
         tostring(I.ReadCharges(ns.db.swapItem)), tostring((I.UseCooldown()))))
-    local data = C_TooltipInfo.GetInventoryItem("player", 16)
-    for _, line in ipairs(type(data) == "table" and type(data.lines) == "table" and data.lines or {}) do
-        local t = line.leftText
-        if type(t) == "string" and not issecretvalue(t) and t:find("harge") then
-            ns.Print("charge line bytes: " .. t:gsub(".", function(c) return c:byte() .. " " end))
-        end
-    end
 end
 
 SlashCmdList["MCPPAL"] = function(msg)
