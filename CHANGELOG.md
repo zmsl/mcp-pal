@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## v1.0.2
+
+- **Cooldown numbers** (new option under Look, on by default): while the Pummeler's cooldown swipe runs, the Use icon shows the time left, "3m" and then seconds, like the game's action buttons. The 30-second Haste countdown still takes the spot while it runs.
+
 ## v1.0.1
 
 First release of MCP Pal: one small frame for the **Manual Crowd Pummeler** in WoW Forever.
