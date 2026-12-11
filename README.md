@@ -9,13 +9,13 @@ recharge it with a 9-60 Battery Pack, and swap back to your weapon. Every click 
 - **Use** (centre): shows your main-hand weapon. Click to use the Pummeler, with a 30-second Haste
   countdown and charge pips.
 - **Battery** (right): uses a 9-60 Battery Pack to restore charges, with a count of how many you carry.
-- **Electric border** on the button you need next. By default it only shows in boss fights.
+- **Glow** on the button you need next: the game's own spell-alert glow. By default it only shows in combat in boss fights.
 - **Macro friendly:** `/click MCPPalSwap`, `/click MCPPalUse`, `/click MCPPalBattery`.
 - **Five icon styles:** Game icons, Plain, Gilded, Engraved or Coloured badge. Weapon art follows your
   weapon's type.
 - **Settings** under Options → AddOns → MCP Pal, or type `/mcppal`:
   - Lock and move the frame, and scale it.
-  - Pick the icon style and turn the border animation on or off.
+  - Pick the icon style and choose an animated or a steady glow.
   - Set the swap-in and default weapons by dragging an item into a slot or typing its item ID.
 - **Per character:** every character keeps its own weapons and settings.
 

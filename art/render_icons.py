@@ -1,9 +1,9 @@
-"""Render the MCP Pal icon set (4 treatments x 10 shapes), the border sheet and the charge art to TGA.
+"""Render the MCP Pal icon set (4 treatments x 10 shapes), and the charge art to TGA.
 
 Usage: render_icons.py [output_dir]   (default src/MCPPal/Media)
 Treatments are ported from GiIcon.tpl.html; needs rsvg-convert and Pillow.
 """
-import io, math, pathlib, re, subprocess, sys
+import io, pathlib, re, subprocess, sys
 from PIL import Image
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -63,35 +63,6 @@ def save_tga(im, path):
     im.save(path, format="TGA", compression=None)
 
 
-def bolt(seed):
-    """Port of bolt(seed) from GiIcon.tpl.html: jagged square outline."""
-    lo, hi, step, pts = -5, 69, 6, []
-
-    def edge(x0, y0, x1, y1, nx, ny):
-        n = int(math.floor(math.hypot(x1 - x0, y1 - y0) / step + 0.5))
-        for i in range(n):
-            t = i / n
-            j = (((i * 7 + seed * 13) % 5) - 2) * 1.8 * (1 if i % 2 else -1)
-            pts.append((x0 + (x1 - x0) * t + nx * j, y0 + (y1 - y0) * t + ny * j))
-
-    edge(lo, lo, hi, lo, 0, -1); edge(hi, lo, hi, hi, 1, 0); edge(hi, hi, lo, hi, 0, 1); edge(lo, hi, lo, lo, -1, 0)
-    return "M" + " L".join(f"{x:.1f} {y:.1f}" for x, y in pts) + " Z"
-
-
-def border_frame(seed):
-    # 128px frame, 1 unit = 1px, icon square at 32..96; outer bolt (blue, drawn with glow) then white core.
-    d1 = bolt(seed)
-    d2 = bolt(seed + 2 if seed + 2 <= 4 else seed - 2)  # template pairs b[0] blue with b[2] white
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="-32 -32 128 128">'
-            f'<defs><filter id="g1" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>'
-            f'<filter id="g2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.5"/></filter></defs>'
-            f'<g fill="none" stroke-linecap="round" stroke-linejoin="round">'
-            f'<path d="{d1}" stroke="#2f8fff" stroke-width="5" filter="url(#g1)"/>'
-            f'<path d="{d1}" stroke="#59c8ff" stroke-width="4" filter="url(#g2)"/>'
-            f'<path d="{d1}" stroke="#59c8ff" stroke-width="3.5"/>'
-            f'<path d="{d2}" stroke="#ffffff" stroke-width="1.4"/></g></svg>')
-
-
 # Charge display art. The tab hangs under the 64-unit icon: x 6..58, flat top hidden under the icon, round bottom.
 TAB_FILL = {
     "plain": 'fill="#000"',
@@ -145,10 +116,6 @@ def render_all(out):
             svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">'
                    f'{DEFS}{body(style, shape, d)}</svg>')
             save_tga(rasterise(svg, 256).resize((64, 64), Image.LANCZOS), out / style / f"{shape}.tga")
-    sheet = Image.new("RGBA", (512, 128), (0, 0, 0, 0))
-    for i in range(4):
-        sheet.paste(rasterise(border_frame(i + 1), 128), (i * 128, 0))
-    save_tga(sheet, out / "border.tga")
     for style in STYLES:
         save_tga(render_raw(tab(style), 64, 16), out / style / "tab.tga")
     for state, full in (("empty", False), ("full", True)):

@@ -2,8 +2,6 @@ local _, ns = ...
 
 local Icons = {
     SWAP_GAME = 638663,
-    BORDER = "Interface\\AddOns\\MCPPal\\Media\\border",
-    BORDER_FRAMES = 4,
 }
 ns.Icons = Icons
 

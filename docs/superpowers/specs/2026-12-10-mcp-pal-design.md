@@ -95,8 +95,10 @@ Settings changed in combat apply when combat ends (button attributes cannot chan
 - **Art pipeline:** the SVG sources live in the repo; a script renders them to 64×64 TGA files for each treatment
   (`rsvg-convert` + Pillow). The rendered TGAs are committed so the packager needs no tools. Source art and a CREDITS file
   stay in the repo; the credit line also ships in the addon folder and the README.
-- **Electric border:** a flipbook texture (4 frames of a jagged blue-and-white outline) on a plain, non-secure child frame
-  over the centre icon, so it may show, hide and animate in combat. "Animated border" off shows one still frame.
+- **Glow** (owner 2026-12-11, replacing the home-made 4-frame electric border): the game's own spell alert,
+  `ActionButtonSpellAlertTemplate`, on a plain, non-secure child frame over the button, so it may show, hide and animate
+  in combat. Sized as the game sizes it for a 45 px action button (1.4x the button). "Animated border" off shows the
+  template's steady glow (`ProcAltGlow`). "In combat only" (default on) and "Boss fights only" (default on) both gate it.
 
 ## How it works (proven in the aura)
 

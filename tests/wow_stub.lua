@@ -35,6 +35,14 @@ end
 function CreateFrame(kind, name, parent, template)
     local f = new(kind, name, parent, template)
     StubGame.frames[#StubGame.frames + 1] = f
+    if template == "ActionButtonSpellAlertTemplate" then
+        for _, k in ipairs({ "ProcStartFlipbook", "ProcLoopFlipbook", "ProcAltGlow" }) do
+            f[k] = new("Texture", nil, f)
+        end
+        for _, k in ipairs({ "ProcStartAnim", "ProcLoop" }) do
+            f[k] = { Play = function(g) g.playing = true end, Stop = function(g) g.playing = false end }
+        end
+    end
     if name then _G[name] = f end
     return f
 end

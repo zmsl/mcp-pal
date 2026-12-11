@@ -132,21 +132,38 @@ describe("borders", function()
         ns.Frame.Refresh()
         assert.is_true(P.useBorder.shown)
         assert.is_false(P.swapBorder.shown)
-        assert.is_function(P.useBorder.scripts.OnUpdate)
+        local a = P.useBorder.alert
+        assert.equal("ActionButtonSpellAlertTemplate", a.template)
+        assert.is_true(a.ProcStartAnim.playing)
+        assert.is_true(a.ProcLoopFlipbook.shown)
+        assert.is_false(a.ProcAltGlow.shown)
     end)
-    it("animate off leaves frame 1 and no OnUpdate", function()
+    it("animate off shows the game's steady glow and plays nothing", function()
         ns.db.animate = false
         ns.state.onSwapIn, ns.state.charges, ns.state.boss = true, 3, true
         ns.Frame.Refresh()
+        local a = P.useBorder.alert
         assert.is_true(P.useBorder.shown)
-        assert.is_nil(P.useBorder.scripts.OnUpdate)
-        assert.same({ 0, 0.25, 0, 1 }, P.useBorder.tex.coord)
+        assert.is_true(a.ProcAltGlow.shown)
+        assert.is_false(a.ProcLoopFlipbook.shown)
+        assert.is_falsy(a.ProcStartAnim.playing)
     end)
-    it("the flipbook steps a frame every 0.09 s", function()
+    it("a refresh while glowing does not restart the burst; hiding stops the loop", function()
         ns.state.onSwapIn, ns.state.charges, ns.state.boss = true, 3, true
         ns.Frame.Refresh()
-        P.useBorder.scripts.OnUpdate(P.useBorder, 0.1)
-        assert.same({ 0.25, 0.5, 0, 1 }, P.useBorder.tex.coord)
+        local a = P.useBorder.alert
+        a.ProcStartAnim.playing, a.ProcLoop.playing = false, true -- the burst has finished into the loop
+        ns.Frame.Refresh()
+        assert.is_false(a.ProcStartAnim.playing)
+        assert.is_true(a.ProcLoop.playing)
+        ns.state.usedSinceEquip, ns.state.usedAt = true, 100
+        ns.Frame.Refresh()
+        assert.is_false(P.useBorder.shown)
+        assert.is_false(a.ProcLoop.playing)
+    end)
+    it("glow is sized as the game sizes it, 1.4x the button", function()
+        assert.equal(56 * 1.4, P.useBorder.w)
+        assert.equal(32 * 1.4, P.swapBorder.w)
     end)
     it("Swap glows when the Pummeler is out of the weapon slot and boss only is met", function()
         ns.state.boss = true

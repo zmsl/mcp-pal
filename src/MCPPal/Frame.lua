@@ -1,4 +1,4 @@
--- The container frame: layout, icons, charges, countdown, border flipbook, tooltips, drag.
+-- The container frame: layout, icons, charges, countdown, glow, tooltips, drag.
 -- The frame and its three buttons are protected: only ApplyLayout touches them, and only out of combat.
 local _, ns = ...
 local Frame = {}
@@ -7,7 +7,7 @@ ns.Frame = Frame
 local FONT = "Fonts\\FRIZQT__.TTF"
 local GOLD = { 0.878, 0.706, 0.298 } -- #e0b44c
 local FALLBACK_ICON, BATTERY = 134400, 274048
-local FLIP, TICK = 0.09, 0.2
+local TICK = 0.2
 local P, ticker
 local lastCount, lastCd, lastSwipeStart, lastSwipeDur
 local borderState = {} -- reused argument for Logic.borders
@@ -17,43 +17,40 @@ local PIP = { [true] = MEDIA .. "pip_full", [false] = MEDIA .. "pip_empty" }
 local TAB = { game = MEDIA .. "plain\\tab" } -- the charge tab under the icon, in the icon's own material
 for _, style in ipairs({ "plain", "gilded", "engraved", "badge" }) do TAB[style] = MEDIA .. style .. "\\tab" end
 
-local function coords(tex, i) tex:SetTexCoord((i - 1) / 4, i / 4, 0, 1) end
-
-local function flip(self, dt)
-    self.t = self.t + dt
-    if self.t < FLIP then return end
-    self.t = 0
-    self.i = self.i % ns.Icons.BORDER_FRAMES + 1
-    coords(self.tex, self.i)
-end
-
+-- The glow is the game's own spell alert (ActionButtonSpellAlertTemplate), sized as the game sizes it for a
+-- 45 px action button: frame 1.4x the button, birth flipbook 150 px, steady glow 49 px.
 local function newBorder(parent, anchor, size)
+    local k = size / 45
     local b = CreateFrame("Frame", nil, parent)
-    b:SetSize(size, size)
+    b:SetSize(size * 1.4, size * 1.4)
     b:SetPoint("CENTER", anchor, "CENTER", 0, 0)
     b:SetFrameLevel(anchor:GetFrameLevel() + 2)
     b:EnableMouse(false) -- clicks pass through to the secure button
-    b.tex = b:CreateTexture(nil, "OVERLAY")
-    b.tex:SetAllPoints()
-    b.tex:SetTexture(ns.Icons.BORDER)
-    b.i, b.t = 1, 0
-    coords(b.tex, 1)
+    local a = CreateFrame("Frame", nil, b, "ActionButtonSpellAlertTemplate")
+    a:SetAllPoints()
+    a:Show()
+    a.ProcStartFlipbook:SetSize(150 * k, 150 * k)
+    a.ProcAltGlow:SetSize(49 * k, 49 * k)
+    b.alert = a
     b:Hide()
     return b
 end
 
--- Borders are plain frames, so they may change in combat.
+-- Borders are plain frames, so they may change in combat. Animated: the burst, then the 1 s loop; steady: the
+-- game's still "reduced highlight" glow.
 local function setBorder(b, on, animate)
-    if b.anim and not (on and animate) then
-        b.anim, b.i, b.t = false, 1, 0
-        b:SetScript("OnUpdate", nil)
-        coords(b.tex, 1)
-    end
-    b:SetShown(on)
-    if on and animate and not b.anim then
-        b.anim = true
-        b:SetScript("OnUpdate", flip)
-    end
+    local mode = on and (animate and "anim" or "steady") or nil
+    if mode == b.mode then return end
+    b.mode = mode
+    local a = b.alert
+    a.ProcStartAnim:Stop()
+    a.ProcLoop:Stop()
+    if not on then return b:Hide() end
+    a.ProcStartFlipbook:SetShown(animate)
+    a.ProcLoopFlipbook:SetShown(animate)
+    a.ProcAltGlow:SetShown(not animate)
+    b:Show()
+    if animate then a.ProcStartAnim:Play() end
 end
 
 local function text(parent, size, point, rel, x, y)
@@ -148,8 +145,8 @@ function Frame.Create()
         P.dots[i] = art(f, "ARTWORK", 0, 13, 13, "TOP", b.use, "BOTTOM", (i - 2) * 16, -4)
     end
     P.pips = P.bars
-    P.useBorder = newBorder(f, b.use, 112)
-    P.swapBorder = newBorder(f, b.swap, 64)
+    P.useBorder = newBorder(f, b.use, 56)
+    P.swapBorder = newBorder(f, b.swap, 32)
     -- shortcut: a solid gold outline, not a dashed one; swap for a dashed edge texture if the look matters.
     P.outline = CreateFrame("Frame", nil, f, "BackdropTemplate")
     P.outline:SetAllPoints()
