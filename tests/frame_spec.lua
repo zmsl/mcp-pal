@@ -24,7 +24,7 @@ end
 
 local function pipsFilled()
     local n = 0
-    for _, p in ipairs(P.pips) do if p.bg.shown and not p.hole.shown then n = n + 1 end end
+    for _, p in ipairs(P.pips) do if p.shown and tostring(p.texture):find("_full$") then n = n + 1 end end
     return n
 end
 
@@ -55,45 +55,52 @@ end)
 
 describe("Refresh state", function()
     before_each(setup)
-    it("hides pips when charges are unknown", function()
+    it("hides the charges when they are unknown", function()
         ns.state.onSwapIn, ns.state.charges = true, nil
         ns.Frame.Refresh()
-        assert.is_false(P.pips[1].bg.shown)
-        assert.is_false(P.pips[1].hole.shown)
+        assert.is_false(P.pips[1].shown)
+        assert.is_false(P.chargeTab.shown)
     end)
-    it("hides the bar off the Pummeler; 0 charges shows three empty segments", function()
+    it("hides the charges off the Pummeler; 0 charges shows three empty slots on the tab", function()
         ns.state.onSwapIn, ns.state.charges = false, 3
         ns.Frame.Refresh()
-        assert.is_false(P.pips[1].bg.shown)
+        assert.is_false(P.pips[1].shown or P.chargeTab.shown)
         ns.state.onSwapIn, ns.state.charges = true, 0
         ns.Frame.Refresh()
-        assert.is_true(P.pips[1].bg.shown and P.pips[3].hole.shown)
+        assert.is_true(P.chargeTab.shown and P.pips[3].shown)
+        assert.equal("Interface\\AddOns\\MCPPal\\Media\\slot_empty", P.pips[3].texture)
         assert.equal(0, pipsFilled())
     end)
-    it("the Pips setting shows the pips and hides the bar", function()
+    it("the tab follows the icon style; game icons use the plain tab", function()
+        ns.state.onSwapIn, ns.state.charges = true, 2
+        ns.Frame.Refresh()
+        assert.equal("Interface\\AddOns\\MCPPal\\Media\\engraved\\tab", P.chargeTab.texture)
+        ns.db.style = "game"
+        ns.Frame.Refresh()
+        assert.equal("Interface\\AddOns\\MCPPal\\Media\\plain\\tab", P.chargeTab.texture)
+    end)
+    it("the Pips setting shows the circles and hides the tab", function()
         ns.state.onSwapIn, ns.state.charges = true, 1
         ns.db.chargeStyle = "pips"
         ns.Frame.Refresh()
         assert.equal(P.dots, P.pips)
         assert.equal(1, pipsFilled())
-        assert.is_false(P.bars[1].bg.shown or P.bars[3].hole.shown)
-        assert.equal(12, P.dots[1].bg.h)
+        assert.equal("Interface\\AddOns\\MCPPal\\Media\\pip_empty", P.dots[2].texture)
+        assert.is_false(P.bars[1].shown or P.chargeTab.shown)
         ns.db.chargeStyle = "bar"
         ns.Frame.Refresh()
-        assert.is_false(P.dots[1].bg.shown)
+        assert.is_false(P.dots[1].shown)
         assert.equal(1, pipsFilled())
     end)
-    it("the bar spans the icon width, a quarter of its height, under it", function()
-        local first, last = P.pips[1].bg, P.pips[3].bg
-        assert.equal(14, first.h)
-        assert.near(56, 3 * first.w + 4, 0.001)
-        assert.same({ "TOPLEFT", P.use, "BOTTOMLEFT", 0, -2 }, first.point)
-        assert.near(56 - first.w, last.point[4], 0.001)
+    it("the tab is the icon's width and a quarter of its height, tucked under it", function()
+        assert.equal(56, P.chargeTab.w)
+        assert.equal(14, P.chargeTab.h)
+        assert.same({ "TOP", P.use, "BOTTOM", 0, 1 }, P.chargeTab.point)
     end)
     it("fills pips from charges", function()
         ns.state.onSwapIn, ns.state.charges = true, 2
         ns.Frame.Refresh()
-        assert.is_true(P.pips[3].bg.shown)
+        assert.is_true(P.pips[3].shown)
         assert.equal(2, pipsFilled())
     end)
     it("shows the countdown and desaturates Swap while it runs", function()

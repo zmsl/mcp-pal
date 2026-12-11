@@ -1,4 +1,4 @@
-"""Render the MCP Pal icon set (4 treatments x 10 shapes) and the border sheet to TGA.
+"""Render the MCP Pal icon set (4 treatments x 10 shapes), the border sheet and the charge art to TGA.
 
 Usage: render_icons.py [output_dir]   (default src/MCPPal/Media)
 Treatments are ported from GiIcon.tpl.html; needs rsvg-convert and Pillow.
@@ -92,6 +92,50 @@ def border_frame(seed):
             f'<path d="{d2}" stroke="#ffffff" stroke-width="1.4"/></g></svg>')
 
 
+# Charge display art. The tab hangs under the 64-unit icon: x 6..58, flat top hidden under the icon, round bottom.
+TAB_FILL = {
+    "plain": 'fill="#000"',
+    "gilded": 'fill="url(#gi-dark)" stroke="#7a5d26" stroke-width="2"',
+    "engraved": 'fill="url(#gi-tab-slate)"',
+    "badge": 'fill="url(#gi-tab-mcp)"',
+}
+TAB_DEFS = ('<defs><linearGradient id="gi-tab-slate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f232b"/>'
+            '<stop offset="1" stop-color="#0e1015"/></linearGradient>'
+            '<linearGradient id="gi-tab-mcp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a3410"/>'
+            '<stop offset="1" stop-color="#4a1d07"/></linearGradient></defs>')
+
+
+def tab(style):
+    inner = ('<rect x="8" y="-8" width="48" height="22" rx="4" fill="none" stroke="#000" stroke-opacity="0.55" '
+             'stroke-width="2"/>') if style == "engraved" else ""
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="16" viewBox="0 0 64 16">{DEFS}{TAB_DEFS}'
+            f'<rect x="7" y="-8" width="50" height="23" rx="5" {TAB_FILL[style]}/>{inner}</svg>')
+
+
+def slot(full):
+    # a 2:1 pill: recessed and dark when empty, gold when charged
+    if full:
+        body_ = ('<rect x="1.5" y="1.5" width="61" height="29" rx="14.5" fill="url(#gi-gold)" stroke="#1c1203" '
+                 'stroke-width="3"/>')
+    else:
+        body_ = ('<rect x="1.5" y="1.5" width="61" height="29" rx="14.5" fill="#06070a" stroke="#000" stroke-width="3"/>'
+                 '<path d="M10 28.5 H54" stroke="#ffffff" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round"/>')
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32" viewBox="0 0 64 32">{DEFS}{body_}</svg>'
+
+
+def pip(full):
+    # the mock-up's bordered circle: a gold ring, filled gold when charged
+    fill = 'url(#gi-gold)' if full else '#0f1115" fill-opacity="0.6'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">{DEFS}'
+            f'<circle cx="16" cy="16" r="12.5" fill="{fill}" stroke="#e0b44c" stroke-width="5"/></svg>')
+
+
+def render_raw(svg, w, h):
+    png = subprocess.run(["rsvg-convert", "-w", str(w * 4), "-h", str(h * 4), "-f", "png"],
+                         input=svg.encode(), capture_output=True, check=True).stdout
+    return Image.open(io.BytesIO(png)).convert("RGBA").resize((w, h), Image.LANCZOS)
+
+
 def render_all(out):
     out = pathlib.Path(out)
     for shape in SHAPES:
@@ -104,6 +148,11 @@ def render_all(out):
     for i in range(4):
         sheet.paste(rasterise(border_frame(i + 1), 128), (i * 128, 0))
     save_tga(sheet, out / "border.tga")
+    for style in STYLES:
+        save_tga(render_raw(tab(style), 64, 16), out / style / "tab.tga")
+    for state, full in (("empty", False), ("full", True)):
+        save_tga(render_raw(slot(full), 64, 32), out / f"slot_{state}.tga")
+        save_tga(render_raw(pip(full), 32, 32), out / f"pip_{state}.tga")
 
 
 if __name__ == "__main__":

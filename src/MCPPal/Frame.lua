@@ -1,4 +1,4 @@
--- The container frame: layout, icons, pips, countdown, border flipbook, tooltips, drag.
+-- The container frame: layout, icons, charges, countdown, border flipbook, tooltips, drag.
 -- The frame and its three buttons are protected: only ApplyLayout touches them, and only out of combat.
 local _, ns = ...
 local Frame = {}
@@ -11,6 +11,11 @@ local FLIP, TICK = 0.09, 0.2
 local P, ticker
 local lastCount, lastCd, lastSwipeStart, lastSwipeDur
 local borderState = {} -- reused argument for Logic.borders
+local MEDIA = "Interface\\AddOns\\MCPPal\\Media\\"
+local SLOT = { [true] = MEDIA .. "slot_full", [false] = MEDIA .. "slot_empty" }
+local PIP = { [true] = MEDIA .. "pip_full", [false] = MEDIA .. "pip_empty" }
+local TAB = { game = MEDIA .. "plain\\tab" } -- the charge tab under the icon, in the icon's own material
+for _, style in ipairs({ "plain", "gilded", "engraved", "badge" }) do TAB[style] = MEDIA .. style .. "\\tab" end
 
 local function coords(tex, i) tex:SetTexCoord((i - 1) / 4, i / 4, 0, 1) end
 
@@ -89,17 +94,11 @@ local function swapTip()
     GameTooltip:AddLine("Macro: /click MCPPalSwap", 0.6, 0.64, 0.7)
 end
 
--- One charge segment: a gold edge with a dark inset that hides when the charge is there.
-local function segment(f, w, h, point, rel, relPoint, x, y)
-    local bg = f:CreateTexture(nil, "ARTWORK")
-    bg:SetSize(w, h)
-    bg:SetPoint(point, rel, relPoint, x, y)
-    bg:SetColorTexture(GOLD[1], GOLD[2], GOLD[3])
-    local hole = f:CreateTexture(nil, "OVERLAY")
-    hole:SetPoint("TOPLEFT", bg, "TOPLEFT", 1, -1)
-    hole:SetPoint("BOTTOMRIGHT", bg, "BOTTOMRIGHT", -1, 1)
-    hole:SetColorTexture(0.06, 0.07, 0.09)
-    return { bg = bg, hole = hole }
+local function art(f, layer, sub, w, h, point, rel, relPoint, x, y)
+    local t = f:CreateTexture(nil, layer, nil, sub)
+    t:SetSize(w, h)
+    t:SetPoint(point, rel, relPoint, x, y)
+    return t
 end
 
 local function place(btn, parent, size, x)
@@ -138,14 +137,15 @@ function Frame.Create()
     over:SetFrameLevel(P.cd:GetFrameLevel() + 1)
     P.countdown = text(over, 22, "CENTER", b.use, 0, 0)
     P.count = text(b.battery, 12, "BOTTOMRIGHT", b.battery, -2, 2)
-    -- charges: a bar under the Pummeler icon (a quarter of its height) or three pips; the setting picks one
+    -- charges: a tab hanging from the icon (its art is 64x16 per 64-unit icon) with three set-in slots, or three pips
     local size = b.use:GetWidth()
-    local segH, gap = math.floor(size * 0.25 + 0.5), 2
-    local segW = (size - 2 * gap) / 3
+    local k = size / 64
+    P.chargeTab = art(f, "ARTWORK", 0, size, size / 4, "TOP", b.use, "BOTTOM", 0, 1) -- tucked 1 px under the icon
     P.bars, P.dots = {}, {}
     for i = 1, 3 do
-        P.bars[i] = segment(f, segW, segH, "TOPLEFT", b.use, "BOTTOMLEFT", (i - 1) * (segW + gap), -2)
-        P.dots[i] = segment(f, 12, 12, "TOP", b.use, "BOTTOM", (i - 2) * 17, -5)
+        local x = (11 + (i - 1) * 14.67) * k
+        P.bars[i] = art(f, "ARTWORK", 1, 12.67 * k, 6.33 * k, "TOPLEFT", b.use, "BOTTOMLEFT", x, 1 - 4.6 * k)
+        P.dots[i] = art(f, "ARTWORK", 0, 11, 11, "TOP", b.use, "BOTTOM", (i - 2) * 15, -5)
     end
     P.pips = P.bars
     P.useBorder = newBorder(f, b.use, 112)
@@ -206,13 +206,15 @@ function Frame.Refresh()
     if n ~= lastCount then lastCount = n; P.count:SetText(tostring(n)) end
 
     local filled = type(st.charges) == "number" and st.onSwapIn and math.min(st.charges, 3)
-    local other
-    if db.chargeStyle == "pips" then P.pips, other = P.dots, P.bars else P.pips, other = P.bars, P.dots end
+    local bar, other = db.chargeStyle ~= "pips"
+    local art_ = bar and SLOT or PIP
+    if bar then P.pips, other = P.bars, P.dots else P.pips, other = P.dots, P.bars end
+    P.chargeTab:SetShown(bar and filled and true or false)
+    if bar and filled then P.chargeTab:SetTexture(TAB[style]) end
     for i, pip in ipairs(P.pips) do
-        pip.bg:SetShown(filled and true or false)
-        pip.hole:SetShown(filled and i > filled or false)
-        other[i].bg:SetShown(false)
-        other[i].hole:SetShown(false)
+        pip:SetShown(filled and true or false)
+        if filled then pip:SetTexture(art_[i <= filled]) end
+        other[i]:SetShown(false)
     end
 
     local secs = left > 0 and math.ceil(left) or 0

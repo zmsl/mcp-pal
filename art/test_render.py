@@ -9,6 +9,10 @@ COMMITTED = ROOT / "src/MCPPal/Media"
 def expected():
     names = {f"{s}/{h}.tga": (64, 64) for s in R.STYLES for h in R.SHAPES}
     names["border.tga"] = (512, 128)
+    names.update({f"{s}/tab.tga": (64, 16) for s in R.STYLES})
+    for state in ("empty", "full"):
+        names[f"slot_{state}.tga"] = (64, 32)
+        names[f"pip_{state}.tga"] = (32, 32)
     return names
 
 
@@ -24,7 +28,7 @@ class RenderTest(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_files_sizes_mode(self):
-        self.assertEqual(len(expected()), 41)
+        self.assertEqual(len(expected()), 49)
         for name, size in expected().items():
             with Image.open(self.out / name) as im:
                 self.assertEqual(im.size, size, name)
