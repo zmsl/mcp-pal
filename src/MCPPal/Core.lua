@@ -17,10 +17,7 @@ ns.DEFAULTS = {
 }
 
 ns.state = { onSwapIn = false, usedAt = nil, usedSinceEquip = false, charges = nil, back = {}, boss = nil,
-    combat = false,
-    -- [mod] warnPending: a use started a countdown that hasn't run out yet; alertOn: it ran out with the
-    -- swap-in still equipped. (alertTestUntil, set by the Test button, also lives here; it starts out nil.)
-    warnPending = false, alertOn = false }
+    combat = false, alertTestUntil = nil }
 
 local STYLES = { game = true, plain = true, gilded = true, engraved = true, badge = true }
 

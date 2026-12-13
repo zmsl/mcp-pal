@@ -166,16 +166,16 @@ local function alertLayout()
     placeAlert(B, db.batteryAlertScale, db.batteryAlertPoint)
 end
 
--- live: the real alert (bright, glowing); unlocked and not live: a grey placement preview
-local function showAlert(f, live, texture)
+-- live: the real alert, glowing unless grey (nothing to act on); unlocked and not live: a grey placement preview
+local function showAlert(f, live, texture, grey)
     if live or not ns.db.locked then
         f.icon:SetTexture(texture)
-        f.icon:SetDesaturated(not live)
+        f.icon:SetDesaturated(not live or grey)
         f:Show()
     else
         f:Hide()
     end
-    setBorder(f.glow, live and true or false, ns.db.animate)
+    setBorder(f.glow, (live and not grey) and true or false, ns.db.animate)
 end
 
 -- the game's own item icon of the weapon you'd swap back to
@@ -185,17 +185,15 @@ local function alertTexture()
 end
 
 -- called at the end of every Frame.Refresh; batteries: count in bags, left: haste countdown seconds
-local function updateAlert(batteries, left)
+-- called at the end of every Frame.Refresh with the borders' state (left = haste seconds) and the battery count
+local function updateAlert(s, batteries)
     local db, st = ns.db, ns.state
-    local testing = st.alertTestUntil and st.alertTestUntil > GetTime()
-    -- swap back when you're holding the Pummeler and it does nothing for you: its haste ran out, or it has
-    -- no charges (after the buff of the last charge has run out)
-    local useless = st.alertOn or (st.charges == 0 and left <= 0)
-    showAlert(A, (db.warn and st.onSwapIn and useless) or testing, alertTexture())
-    -- out of charges (equipped or in the bags): time to put a battery in
+    local testing = st.alertTestUntil ~= nil and st.alertTestUntil > GetTime()
+    showAlert(A, (db.warn and ns.Logic.swapBack(s)) or testing, alertTexture())
+    -- out of charges, equipped or in the bags; grey with no battery to put in, as the Battery button
     local empty = db.batteryAlert and st.charges == 0
-    showAlert(B, empty or testing, ns.Items.Icon(BATTERY) or FALLBACK_ICON)
-    B.count:SetText(tostring(batteries or 0))
+    showAlert(B, empty or testing, ns.Items.Icon(BATTERY) or FALLBACK_ICON, not testing and batteries == 0)
+    B.count:SetText(tostring(batteries))
 end
 
 -- /mcppal testwarn: show both alerts for 5 s
@@ -296,13 +294,6 @@ function Frame.Refresh()
     local style = db.style
     local left = ns.Logic.countdownLeft(st.usedAt, GetTime())
 
-    -- [mod] once per use: the countdown has run out and the swap-in is still in your hand. Recorded even
-    -- with the alert turned off; the on/off setting is applied when the icon is drawn (updateAlert)
-    if st.warnPending and left <= 0 then
-        st.warnPending = false
-        if st.onSwapIn then st.alertOn = true end
-    end
-
     local main, tex = Items.MainHand(), nil
     if style ~= "game" and main then tex = Icons.Texture(style, Items.Shape(main)) end
     tex = tex or Items.MainHandTexture()
@@ -352,7 +343,7 @@ function Frame.Refresh()
     setBorder(P.useBorder, useGlow and P.use:IsShown(), db.animate)
     setBorder(P.swapBorder, swapGlow and P.swap:IsShown(), db.animate)
     setBorder(P.batteryBorder, ns.Logic.batteryGlow(st.charges, n) and P.battery:IsShown(), db.animate)
-    updateAlert(n, left)
+    updateAlert(borderState, n)
 
     local running = left > 0 or cdLeft > 0
     if running and not ticker then
@@ -365,9 +356,11 @@ end
 
 -- Hidden while you own no Pummeler (not equipped, not in the bags), unless unlocked for placing. The frame is
 -- protected: decided when it runs, out of combat.
+-- Also gone with all three buttons hidden (the /click macros and the alert icons still work).
 local function applyShown()
-    local id = ns.db.swapItem
-    P.frame:SetShown(not ns.db.locked or ns.Items.MainHand() == id or ns.Items.InBags(id))
+    local db, id = ns.db, ns.db.swapItem
+    local any = db.showSwap or db.showUse or db.showBattery
+    P.frame:SetShown(any and (not db.locked or ns.Items.MainHand() == id or ns.Items.InBags(id)))
 end
 
 local ALIGN = { top = "TOP", middle = "CENTER", bottom = "BOTTOM" } -- side icons: Use icon top/middle/bottom
@@ -391,8 +384,6 @@ local function applyLayout()
     P.swap:SetShown(db.showSwap)
     P.use:SetShown(db.showUse)
     P.battery:SetShown(db.showBattery)
-    -- [mod] all three hidden: no frame at all (no outline or drag tab either). Macros and alerts still work.
-    f:SetShown(db.showSwap or db.showUse or db.showBattery)
     P.tab:SetShown(not db.locked)
     P.tab:EnableMouse(not db.locked)
     P.tab:RegisterForDrag("LeftButton")

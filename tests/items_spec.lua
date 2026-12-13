@@ -57,6 +57,26 @@ describe("Shape and Icon", function()
 end)
 
 describe("Refresh", function()
+    it("a charge spent while equipped counts as a use (own macro or keybind)", function()
+        G.now = 100
+        G.inv[16], G.invTooltip[16] = 9449, { "3 Charges" }
+        I.Refresh()
+        G.now = 110
+        G.invTooltip[16] = { "2 Charges" }
+        I.Refresh()
+        assert.equal(110, ns.state.usedAt)
+        assert.is_true(ns.state.usedSinceEquip)
+    end)
+    it("a charge drop right after a Use click is not counted twice", function()
+        G.now = 100
+        G.inv[16], G.invTooltip[16] = 9449, { "3 Charges" }
+        I.Refresh()
+        I.MarkUsed()
+        G.now = 101
+        G.invTooltip[16] = { "2 Charges" }
+        I.Refresh()
+        assert.equal(100, ns.state.usedAt)
+    end)
     it("saves back out of combat when not on the swap-in", function()
         G.inv[16], G.inv[17] = 111, 222
         I.Refresh()

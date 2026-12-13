@@ -197,6 +197,20 @@ describe("Use PostClick", function()
         u.hooks.PostClick(u, "LeftButton", false)
         assert.is_nil(ns.state.usedAt)
     end)
+    it("a click while the game's cooldown runs (equip lockout or 3 min) starts no countdown", function()
+        local u = ns.Buttons.Create("p").use
+        ns.state.onSwapIn, ns.state.charges, G.now = true, 2, 100
+        for _, cd in ipairs({ { 95, 30, 1 }, { 50, 180, 1 } }) do
+            G.invCd = { [16] = cd }
+            u.hooks.PreClick(u, "LeftButton", false)
+            u.hooks.PostClick(u, "LeftButton", false)
+            assert.is_nil(ns.state.usedAt)
+        end
+        G.invCd = nil -- ready: the click counts
+        u.hooks.PreClick(u, "LeftButton", false)
+        u.hooks.PostClick(u, "LeftButton", false)
+        assert.equal(100, ns.state.usedAt)
+    end)
     it("refreshes the frame when present", function()
         local u, n = ns.Buttons.Create("p").use, 0
         ns.Frame = { Refresh = function() n = n + 1 end }

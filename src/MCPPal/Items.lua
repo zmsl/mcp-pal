@@ -69,30 +69,21 @@ end
 -- Equipping the swap-in resets the "used since equip" bookkeeping.
 local function setOnSwapIn(st, on)
     if on and not st.onSwapIn then st.usedSinceEquip, st.usedAt, st.equipAt = false, nil, GetTime() end
-    if not on then st.warnPending = false end -- [mod] already swapped back: nothing to warn about
-    if on ~= st.onSwapIn then st.alertOn = false end -- [mod] any swap clears the swap-back icon
     st.onSwapIn = on
 end
 
--- [mod] A real use of the swap-in: starts the 30 s countdown and arms the swap-back alert.
--- Both the Use button and the charge-drop check below call this, so a use is counted the same way either way.
+-- A real use of the swap-in starts the 30 s countdown. The Use button and the charge-drop check in Refresh both
+-- count a use through here.
 function Items.MarkUsed()
     local st, now = ns.state, GetTime()
-    st.usedAt, st.lastUseAt, st.usedSinceEquip, st.warnPending = now, now, true, true
-    st.alertOn = false -- [mod] used again while the alert was up: a fresh buff, so no "swap back" yet
+    st.usedAt, st.lastUseAt, st.usedSinceEquip = now, now, true
 end
 
--- [mod] True when the equipped swap-in can't be used right now (equip lockout or its own cooldown),
--- so a click on Use did nothing. Reads the game's cooldown when plain, else the 30 s equip lockout
--- (the same 30 s as EQUIP_LOCK in Logic.lua).
+-- True while the equipped swap-in cannot be used (equip lockout or its 3 min cooldown): a Use click did nothing.
 function Items.SwapInLocked()
-    local st = ns.state
-    if not st.onSwapIn then return false end
-    local start, dur = GetInventoryItemCooldown("player", 16)
-    if not issecretvalue(start) and not issecretvalue(dur) and type(dur) == "number" then
-        return dur > 1.5 and start + dur > GetTime() -- 1.5 s or less is the global cooldown
-    end
-    return st.equipAt ~= nil and GetTime() - st.equipAt < 30
+    if not ns.state.onSwapIn then return false end
+    local start, dur = Items.UseCooldown()
+    return start ~= nil and start + dur > GetTime()
 end
 
 -- The Use icon's swipe: the game's cooldown for the equipped swap-in when that read is plain, else the model.

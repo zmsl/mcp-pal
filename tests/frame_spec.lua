@@ -197,8 +197,54 @@ describe("borders", function()
     end)
 end)
 
+describe("alert icons", function()
+    before_each(setup)
+    it("swap-back alert shows and glows once the haste ends, in or out of combat; off hides it", function()
+        local A = _G.MCPPalAlert
+        ns.state.combat, ns.state.boss = false, false
+        ns.state.onSwapIn, ns.state.charges, ns.state.usedSinceEquip, ns.state.usedAt = true, 2, true, 95
+        ns.Frame.Refresh()
+        assert.is_false(A.shown) -- 25 s of haste left
+        ns.state.usedAt = 60
+        ns.Frame.Refresh()
+        assert.is_true(A.shown)
+        assert.is_true(A.glow.shown)
+        ns.db.warn = false
+        ns.Frame.Refresh()
+        assert.is_false(A.shown)
+    end)
+    it("out-of-charges alert shows at 0 charges; glows only with a battery to use, greys out without", function()
+        local B = _G.MCPPalBatteryAlert
+        ns.state.charges = 0
+        StubGame.counts[274048] = 2
+        ns.Frame.Refresh()
+        assert.is_true(B.shown)
+        assert.is_true(B.glow.shown)
+        assert.is_false(B.icon.desat)
+        StubGame.counts[274048] = 0
+        ns.Frame.Refresh()
+        assert.is_true(B.shown)
+        assert.is_false(B.glow.shown)
+        assert.is_true(B.icon.desat)
+        ns.state.charges = 1
+        ns.Frame.Refresh()
+        assert.is_false(B.shown)
+    end)
+end)
+
 describe("layout", function()
     before_each(setup)
+    it("with all three buttons hidden the frame stays hidden even with a Pummeler", function()
+        StubGame.counts[PUMMELER] = 1
+        ns.db.showSwap, ns.db.showUse, ns.db.showBattery = false, false, false
+        ns.Frame.ApplyLayout()
+        hub:Fire("BAG_UPDATE_DELAYED")
+        assert.is_false(P.frame.shown)
+        ns.db.showUse = true
+        ns.Frame.ApplyLayout()
+        assert.is_true(P.frame.shown)
+        assert.is_false(P.swap.shown)
+    end)
     it("hides when the Pummeler is neither equipped nor in the bags; shows when it is", function()
         hub:Fire("BAG_UPDATE_DELAYED")
         assert.is_false(P.frame.shown)

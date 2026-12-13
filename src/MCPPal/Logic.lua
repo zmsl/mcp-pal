@@ -65,6 +65,12 @@ function Logic.cooldownText(left)
     return tostring(math.ceil(left))
 end
 
+-- Swap back: the equipped Pummeler does nothing for you now. Its haste is over and it was used since you
+-- equipped it, or it is empty. The swap-back alert icon shows on this, whatever the glow options say.
+function Logic.swapBack(s)
+    return s.onSwapIn and s.left <= 0 and (s.usedSinceEquip or s.charges == 0) and true or false
+end
+
 -- Battery: an empty Pummeler (equipped or in the bags) and a battery to put in it. Not gated by combat or boss.
 function Logic.batteryGlow(charges, batteries)
     return charges == 0 and batteries > 0
