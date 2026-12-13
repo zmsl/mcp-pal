@@ -66,16 +66,35 @@ Locking again hides the outline. Position and scale are saved.
 
 Saved per character (owner, 2026-12-10): `SavedVariablesPerCharacter: MCPPalDB`.
 
+Current panel (owner-approved options design, https://claude.ai/artifact/UM61QkG3HhTEBuPF1SdNog, plus later owner
+requests and the friend's alert update integrated 2026-12-13):
+
 | Section | Setting | Default |
 |---|---|---|
-| Display | Lock position | on |
-| Display | Scale (slider) | 100% |
-| Display | Icon style: Game icons, Plain, Gilded, Engraved, Coloured badge | Engraved |
-| Display | Animated border | on |
-| Display | Reset position (button) | |
-| Glow | Glow only in boss fights | on |
+| Frame | Lock position | on |
+| Frame | Scale (50-200%) | 100% |
+| Frame | Opacity (0-100%) | 100% |
+| Frame | Reset position (button; also resets the alert icons) | |
+| Frame | Minimap button | on |
+| Buttons | Show Swap, Show Use, Show Battery (all off: no frame; macros and alerts still work) | on |
+| Look | Icon style: Game, Plain, Gilded, Engraved, Badge | Engraved |
+| Look | Charges: Bar or Pips | Bar |
+| Look | Side icons: Top, Middle, Bottom | Middle |
+| Look | Cooldown numbers | on |
+| Look | Animated border | on |
+| Glow | In combat only | on |
+| Glow | Boss fights only | on |
+| Alerts | Swap-back alert, Swap-back size (50-300%) | on, 100% |
+| Alerts | Out-of-charges alert, Out-of-charges size (50-300%) | on, 100% |
+| Alerts | Test alerts (button; also `/mcppal testwarn`) | |
 | Weapons | Swap-in weapon (item slot) | 9449 |
 | Weapons | Default weapon (item slot) | empty |
+
+**Alert icons** are plain frames apart from the main frame, so they show and hide in combat and are not clickable.
+Swap back (`Logic.swapBack`): Pummeler equipped, Haste over, and used since equipping or empty. Out of charges: the
+Pummeler reads 0 charges; it glows only with a battery in the bags (grey without), as the Battery button. Neither is
+gated by the Glow options. Both draw in the icon style, glow with the Animated border setting, and show grey with
+"drag to move" while unlocked.
 
 **Item slots** look like bag slots: a filled slot shows the item's icon and its tooltip on hover; an empty slot shows a
 dashed "+". Fill it by dragging an item onto it or by typing an item ID in the box beside it; the × button clears it.

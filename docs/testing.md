@@ -36,3 +36,14 @@ Run with restrictions forced (the addon-restriction CVars on), on a character wi
 - [ ] Combat starts mid-drag while unlocked: the frame stops moving (StopMovingOrSizing), no error.
 - [ ] Settings labels do not clip (panel at default and wide sizes).
 - [ ] Lock, scale and reset changed in combat apply after combat.
+
+## Alerts, buttons, minimap (friend's update, integrated 2026-12-13)
+
+- [ ] Swap-back alert: use the Pummeler; when the 30 s Haste ends the alert icon (your weapon, in your icon style) shows and glows, in and out of combat; swap back or use again and it goes. Equip an empty Pummeler: it shows.
+- [ ] Out-of-charges alert: Pummeler at 0 charges (equipped or in bags): the battery alert shows, glowing with a battery in the bags, grey with none; recharge and it goes.
+- [ ] Unlock (panel or minimap right-click): both alerts show grey with "drag to move"; drag them; lock; `/reload` keeps their places; Reset position puts them back.
+- [ ] Sizes: each alert's size slider (50-300%) resizes only that icon.
+- [ ] Test alerts button and `/mcppal testwarn`: both alerts for 5 s.
+- [ ] Show Swap / Use / Battery: each hides its button (and its glow, and the charge bar with Use); all three hidden removes the frame; the `/click` macros still work.
+- [ ] Use click during the 30 s equip lockout: no countdown starts. Use from your own macro or keybind: countdown and swipe start when the charge drops.
+- [ ] Minimap button: shows the Pummeler; left-click opens/closes options; right-click toggles the lock; drag moves it around the edge and the place survives `/reload`; the Minimap button checkbox hides it.

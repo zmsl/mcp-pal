@@ -11,6 +11,15 @@ recharge it with a 9-60 Battery Pack, and swap back to your weapon. Every click 
 - **Battery** (right): uses a 9-60 Battery Pack to restore charges, with a count of how many you carry.
 - **Glow** on the button you need next: the game's own spell-alert glow. By default it only shows in combat in boss fights. The Battery button glows anywhere when the Pummeler is empty and you carry a battery.
 - **Out of the way:** the frame hides while you have no Pummeler equipped or in your bags (unlock it to place it anyway).
+- **Alert icons:** two big, movable icons of their own. Swap back shows your weapon when the Pummeler's Haste
+  is over (or it is empty); Out of charges shows the battery when it needs recharging. They glow, ignore the
+  glow's combat and boss options, and can each be turned off or resized. Unlock the frame to drag them;
+  "Test alerts" (or `/mcppal testwarn`) shows both for 5 seconds.
+- **Show only what you use:** hide any of the three buttons. With all three hidden the frame is gone, and the
+  macros and alert icons still work.
+- **Minimap button:** left-click opens the options, right-click locks or unlocks, drag moves it.
+- **Counts every use:** a Use click during the equip lockout or cooldown starts no countdown, and a use from
+  your own macro or keybind is counted when the charge drops.
 - **Macro friendly:** `/click MCPPalSwap`, `/click MCPPalUse`, `/click MCPPalBattery`.
 - **Five icon styles:** Game icons, Plain, Gilded, Engraved or Coloured badge. Weapon art follows your
   weapon's type.
