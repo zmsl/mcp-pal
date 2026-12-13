@@ -1,4 +1,5 @@
 -- Game reads. Every client value that can be secret is checked before use; nil means "not known".
+-- [mod] marks lines added or changed for the alert icons, per-icon hiding and use detection (Dec 2026).
 local _, ns = ...
 local Items = {}
 ns.Items = Items
@@ -68,7 +69,30 @@ end
 -- Equipping the swap-in resets the "used since equip" bookkeeping.
 local function setOnSwapIn(st, on)
     if on and not st.onSwapIn then st.usedSinceEquip, st.usedAt, st.equipAt = false, nil, GetTime() end
+    if not on then st.warnPending = false end -- [mod] already swapped back: nothing to warn about
+    if on ~= st.onSwapIn then st.alertOn = false end -- [mod] any swap clears the swap-back icon
     st.onSwapIn = on
+end
+
+-- [mod] A real use of the swap-in: starts the 30 s countdown and arms the swap-back alert.
+-- Both the Use button and the charge-drop check below call this, so a use is counted the same way either way.
+function Items.MarkUsed()
+    local st, now = ns.state, GetTime()
+    st.usedAt, st.lastUseAt, st.usedSinceEquip, st.warnPending = now, now, true, true
+    st.alertOn = false -- [mod] used again while the alert was up: a fresh buff, so no "swap back" yet
+end
+
+-- [mod] True when the equipped swap-in can't be used right now (equip lockout or its own cooldown),
+-- so a click on Use did nothing. Reads the game's cooldown when plain, else the 30 s equip lockout
+-- (the same 30 s as EQUIP_LOCK in Logic.lua).
+function Items.SwapInLocked()
+    local st = ns.state
+    if not st.onSwapIn then return false end
+    local start, dur = GetInventoryItemCooldown("player", 16)
+    if not issecretvalue(start) and not issecretvalue(dur) and type(dur) == "number" then
+        return dur > 1.5 and start + dur > GetTime() -- 1.5 s or less is the global cooldown
+    end
+    return st.equipAt ~= nil and GetTime() - st.equipAt < 30
 end
 
 -- The Use icon's swipe: the game's cooldown for the equipped swap-in when that read is plain, else the model.
@@ -97,7 +121,14 @@ function Items.Refresh()
     local main = raw
     local on = main == id
     setOnSwapIn(st, on)
+    local before = st.charges -- [mod] charges before this read, to spot a use
     st.charges = Items.ReadCharges(id)
+    -- [mod] a charge spent while equipped is a use, even one made outside the Use button (own macro,
+    -- keybind); skip it when the Use button already counted this one in the last 2 s
+    if on and before and st.charges and st.charges < before
+        and not (st.usedAt and GetTime() - st.usedAt < 2) then
+        Items.MarkUsed()
+    end
     if main and not on and not InCombatLockdown() then
         local back = st.back
         back.main, back.off = main, Items.OffHand()

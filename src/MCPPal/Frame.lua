@@ -1,4 +1,5 @@
 -- The container frame: layout, icons, charges, countdown, glow, tooltips, drag.
+-- [mod] marks lines added or changed for the alert icons, per-icon hiding and use detection (Dec 2026).
 -- The frame and its three buttons are protected: only ApplyLayout touches them, and only out of combat.
 local _, ns = ...
 local Frame = {}
@@ -105,6 +106,105 @@ local function place(btn, parent, size, x)
     btn.icon:SetAllPoints()
 end
 
+-- [mod] ---- Alert icons (this whole section, up to Frame.Create, is new) ----
+-- Two movable icons, each with the same proc glow as the main frame's buttons:
+--   A, swap back: the weapon to swap back to, while you hold a Pummeler that does nothing for you
+--   B, out of charges: the battery item, while the Pummeler has 0 charges
+-- Plain (non-secure) frames, so they can appear and disappear in combat. Not clickable; they only show.
+-- Must stay above Frame.Create, which calls createAlert (a local is only visible below its line).
+local A, B -- A: swap back (weapon icon); B: out of charges (battery icon)
+local ALERT_SIZE = 56
+
+-- one movable alert icon; its position is saved under db[pointKey]
+local function createAlert(name, pointKey, label)
+    local f = CreateFrame("Frame", name, UIParent)
+    f.pointKey = pointKey
+    f:SetSize(ALERT_SIZE, ALERT_SIZE)
+    f:SetFrameStrata("HIGH")
+    f:SetMovable(true)
+    f:SetClampedToScreen(true)
+    f.icon = f:CreateTexture(nil, "ARTWORK")
+    f.icon:SetAllPoints()
+    f.glow = newBorder(f, f, ALERT_SIZE)
+    f:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    f:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local point, _, rel, x, y = self:GetPoint()
+        ns.db[self.pointKey] = { point, rel, x, y }
+    end)
+    f:RegisterForDrag("LeftButton")
+    -- shown only while unlocked, so you can see where to grab it
+    f.outline = CreateFrame("Frame", nil, f, "BackdropTemplate")
+    f.outline:SetPoint("TOPLEFT", -4, 4)
+    f.outline:SetPoint("BOTTOMRIGHT", 4, -4)
+    if f.outline.SetBackdrop then
+        f.outline:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+        f.outline:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3])
+    end
+    f.label = f.outline:CreateFontString(nil, "OVERLAY")
+    f.label:SetFont(FONT, 10, "OUTLINE")
+    f.label:SetPoint("TOP", f, "BOTTOM", 0, -8)
+    f.label:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+    f.label:SetText(label .. "\ndrag to move")
+    f:Hide()
+    return f
+end
+
+local function placeAlert(f, scale, point)
+    if not f then return end
+    f:SetScale(scale)
+    f:ClearAllPoints()
+    f:SetPoint(point[1], UIParent, point[2], point[3], point[4])
+    f:EnableMouse(not ns.db.locked)
+    f.outline:SetShown(not ns.db.locked)
+end
+
+local function alertLayout()
+    if not ns.db then return end
+    local db = ns.db
+    placeAlert(A, db.alertScale, db.alertPoint)
+    placeAlert(B, db.batteryAlertScale, db.batteryAlertPoint)
+end
+
+-- live: the real alert (bright, glowing); unlocked and not live: a grey placement preview
+local function showAlert(f, live, texture)
+    if live or not ns.db.locked then
+        f.icon:SetTexture(texture)
+        f.icon:SetDesaturated(not live)
+        f:Show()
+    else
+        f:Hide()
+    end
+    setBorder(f.glow, live and true or false, ns.db.animate)
+end
+
+-- the game's own item icon of the weapon you'd swap back to
+local function alertTexture()
+    local id = ns.state.back.main or ns.db.defaultItem
+    return id and ns.Items.Icon(id) or FALLBACK_ICON
+end
+
+-- called at the end of every Frame.Refresh; batteries: count in bags, left: haste countdown seconds
+local function updateAlert(batteries, left)
+    local db, st = ns.db, ns.state
+    local testing = st.alertTestUntil and st.alertTestUntil > GetTime()
+    -- swap back when you're holding the Pummeler and it does nothing for you: its haste ran out, or it has
+    -- no charges (after the buff of the last charge has run out)
+    local useless = st.alertOn or (st.charges == 0 and left <= 0)
+    showAlert(A, (db.warn and st.onSwapIn and useless) or testing, alertTexture())
+    -- out of charges (equipped or in the bags): time to put a battery in
+    local empty = db.batteryAlert and st.charges == 0
+    showAlert(B, empty or testing, ns.Items.Icon(BATTERY) or FALLBACK_ICON)
+    B.count:SetText(tostring(batteries or 0))
+end
+
+-- /mcppal testwarn: show both alerts for 5 s
+function Frame.TestAlert()
+    ns.state.alertTestUntil = GetTime() + 5
+    Frame.Refresh()
+    C_Timer.After(5.1, Frame.Refresh)
+end
+
 function Frame.Create()
     if P then return P end
     local f = CreateFrame("Frame", "MCPPalFrame", UIParent)
@@ -170,6 +270,13 @@ function Frame.Create()
     P.tab.label:SetPoint("CENTER", P.tab, "CENTER", 0, 0)
     P.tab.label:SetTextColor(0.06, 0.07, 0.09)
     P.tab.label:SetText("MCP Pal · drag to move")
+    -- [mod] the two alert icons (see "Alert icons" above), plus the battery count drawn over the glow
+    A = createAlert("MCPPalAlert", "alertPoint", "Swap-back alert")
+    B = createAlert("MCPPalBatteryAlert", "batteryAlertPoint", "Out of charges alert")
+    local top = CreateFrame("Frame", nil, B) -- keeps the battery count above the glow
+    top:SetAllPoints()
+    top:SetFrameLevel(B.glow:GetFrameLevel() + 1)
+    B.count = text(top, 14, "BOTTOMRIGHT", B, -3, 3) -- batteries left in your bags
     tooltip(b.swap, swapTip)
     tooltip(b.use, function()
         GameTooltip:SetInventoryItem("player", 16)
@@ -189,6 +296,13 @@ function Frame.Refresh()
     local style = db.style
     local left = ns.Logic.countdownLeft(st.usedAt, GetTime())
 
+    -- [mod] once per use: the countdown has run out and the swap-in is still in your hand. Recorded even
+    -- with the alert turned off; the on/off setting is applied when the icon is drawn (updateAlert)
+    if st.warnPending and left <= 0 then
+        st.warnPending = false
+        if st.onSwapIn then st.alertOn = true end
+    end
+
     local main, tex = Items.MainHand(), nil
     if style ~= "game" and main then tex = Icons.Texture(style, Items.Shape(main)) end
     tex = tex or Items.MainHandTexture()
@@ -203,7 +317,8 @@ function Frame.Refresh()
     P.battery.icon:SetDesaturated(n == 0)
     if n ~= lastCount then lastCount = n; P.count:SetText(tostring(n)) end
 
-    local filled = type(st.charges) == "number" and st.onSwapIn and math.min(st.charges, 3)
+    -- [mod] added "P.use:IsShown()": the charge tab/pips belong to the Use icon, so they hide with it
+    local filled = type(st.charges) == "number" and st.onSwapIn and P.use:IsShown() and math.min(st.charges, 3)
     local bar, other = db.chargeStyle ~= "pips"
     local art_ = bar and SLOT or PIP
     if bar then P.pips, other = P.bars, P.dots else P.pips, other = P.dots, P.bars end
@@ -232,9 +347,12 @@ function Frame.Refresh()
     borderState.combatOnly, borderState.combat = db.combatOnly, st.combat
     borderState.usedSinceEquip, borderState.charges, borderState.left = st.usedSinceEquip, st.charges, left
     local useGlow, swapGlow = ns.Logic.borders(borderState)
-    setBorder(P.useBorder, useGlow, db.animate)
-    setBorder(P.swapBorder, swapGlow, db.animate)
-    setBorder(P.batteryBorder, ns.Logic.batteryGlow(st.charges, n), db.animate)
+    -- [mod] added the IsShown() checks: a hidden icon gets no glow (glows are separate frames, so they
+    -- don't hide with their icon); then the alert icons are updated
+    setBorder(P.useBorder, useGlow and P.use:IsShown(), db.animate)
+    setBorder(P.swapBorder, swapGlow and P.swap:IsShown(), db.animate)
+    setBorder(P.batteryBorder, ns.Logic.batteryGlow(st.charges, n) and P.battery:IsShown(), db.animate)
+    updateAlert(n, left)
 
     local running = left > 0 or cdLeft > 0
     if running and not ticker then
@@ -268,6 +386,13 @@ local function applyLayout()
     f:EnableMouse(not db.locked)
     f:RegisterForDrag("LeftButton") -- the lock is EnableMouse; the client rejects RegisterForDrag(nil)
     P.outline:SetShown(not db.locked)
+    -- [mod] per-icon hiding. Secure buttons: shown/hidden only here, out of combat.
+    -- A hidden button still answers its /click macro.
+    P.swap:SetShown(db.showSwap)
+    P.use:SetShown(db.showUse)
+    P.battery:SetShown(db.showBattery)
+    -- [mod] all three hidden: no frame at all (no outline or drag tab either). Macros and alerts still work.
+    f:SetShown(db.showSwap or db.showUse or db.showBattery)
     P.tab:SetShown(not db.locked)
     P.tab:EnableMouse(not db.locked)
     P.tab:RegisterForDrag("LeftButton")
@@ -276,6 +401,8 @@ end
 
 function Frame.ApplyLayout()
     if P and ns.db then ns.RunOutOfCombat("layout", applyLayout) end
+    alertLayout() -- [mod] the alert icons are plain frames: fine to move in combat
+    Frame.Refresh() -- [mod] shows or hides the alerts' placement previews with the lock
 end
 
 function Frame.ApplyShown()
@@ -284,5 +411,7 @@ end
 
 function Frame.ResetPosition()
     ns.db.point = { unpack(ns.DEFAULTS.point) }
+    ns.db.alertPoint = { unpack(ns.DEFAULTS.alertPoint) } -- [mod] the alert icons reset too
+    ns.db.batteryAlertPoint = { unpack(ns.DEFAULTS.batteryAlertPoint) }
     Frame.ApplyLayout()
 end

@@ -13,3 +13,5 @@ Icons.lua
 Buttons.lua
 Frame.lua
 Settings.lua
+# [mod] new: the minimap button
+Minimap.lua

@@ -1,4 +1,5 @@
 -- Settings panel (Game > Options > AddOns > MCP Pal), item slots, /mcppal.
+-- [mod] marks lines added or changed for the alert icons, per-icon hiding and use detection (Dec 2026).
 local _, ns = ...
 local Settings_ = {}
 ns.Settings = Settings_
@@ -291,6 +292,7 @@ local function build()
     local scale = w.slider("Scale", "MCPPalScale", 50, 200, function(v) ns.db.scale = v; layout() end)
     local opacity = w.slider("Opacity", "MCPPalOpacity", 0, 100, function(v) ns.db.alpha = v; layout() end)
     w.button("Position", "Reset position", function() ns.Frame.ResetPosition() end)
+    local minimap = w.check("Minimap button", "minimap", function() ns.MinimapButton.Update() end) -- [mod]
     Settings_.scale, Settings_.opacity = scale, opacity
 
     w.gap(16)
@@ -311,6 +313,14 @@ local function build()
         function() return ns.db.sideAlign end, function(k) ns.db.sideAlign = k; layout() end)
     local cdNumbers = w.check("Cooldown numbers", "cdNumbers", refresh)
     local anim = w.check("Animated border", "animate", refresh)
+
+    -- [mod] new "Icons" section: show/hide each main-frame icon
+    w.gap(16)
+    w.section("Icons")
+    local showSwap = w.check("Show Swap icon", "showSwap", layout)
+    local showUse = w.check("Show Use icon", "showUse", layout)
+    local showBattery = w.check("Show Battery icon", "showBattery", layout)
+    w.hint("Hide all three to remove the frame completely; the alerts and /click macros still work.")
     Settings_.styleTiles, Settings_.chargeTiles, Settings_.sideChoice = styles, charges, sides
     Settings_.cdNumbers = cdNumbers
 
@@ -318,6 +328,17 @@ local function build()
     w.section("Glow")
     local combat = w.check("In combat only", "combatOnly", refresh)
     local boss = w.check("Boss fights only", "bossOnly", refresh)
+
+    w.gap(16)
+    w.section("Warning") -- [mod] new section: the two alert icons and the test button
+    local warn = w.check("Swap-back alert icon", "warn", refresh)
+    local alertSize = w.slider("Alert icon size", "MCPPalAlertScale", 50, 300,
+        function(v) ns.db.alertScale = v; layout() end)
+    local battery = w.check("Out of charges alert icon", "batteryAlert", refresh)
+    local batterySize = w.slider("Battery icon size", "MCPPalBatteryAlertScale", 50, 300,
+        function(v) ns.db.batteryAlertScale = v; layout() end)
+    w.button("Test", "Test alerts", function() ns.Frame.TestAlert() end)
+    w.hint("Shows both icons for 5 s. Unlock the frame (top of this panel) to drag them. Also: /mcppal testwarn")
 
     w.gap(16)
     w.section("Weapons")
@@ -335,10 +356,18 @@ local function build()
     -- re-read the db every time the panel opens
     p:SetScript("OnShow", function()
         lock:SetChecked(ns.db.locked)
+        minimap:SetChecked(ns.db.minimap) -- [mod]
         anim:SetChecked(ns.db.animate)
+        showSwap:SetChecked(ns.db.showSwap) -- [mod] the new settings, read back on open (through the next 2)
+        showUse:SetChecked(ns.db.showUse)
+        showBattery:SetChecked(ns.db.showBattery)
         boss:SetChecked(ns.db.bossOnly)
         combat:SetChecked(ns.db.combatOnly)
         cdNumbers:SetChecked(ns.db.cdNumbers)
+        warn:SetChecked(ns.db.warn) -- [mod] the new alert settings (through batterySize)
+        alertSize:SetValue(math.floor(ns.db.alertScale * 100 + 0.5))
+        battery:SetChecked(ns.db.batteryAlert)
+        batterySize:SetValue(math.floor(ns.db.batteryAlertScale * 100 + 0.5))
         scale:SetValue(math.floor(ns.db.scale * 100 + 0.5))
         opacity:SetValue(math.floor(ns.db.alpha * 100 + 0.5))
         styles.paint()
@@ -372,5 +401,7 @@ end
 
 SlashCmdList["MCPPAL"] = function(msg)
     if type(msg) == "string" and msg:lower():match("^%s*status") then return status() end
+    -- [mod] "/mcppal testwarn": same as the Test alerts button
+    if type(msg) == "string" and msg:lower():match("^%s*testwarn") then return ns.Frame.TestAlert() end
     Settings.OpenToCategory(Settings_.categoryID)
 end

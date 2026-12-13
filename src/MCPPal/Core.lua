@@ -1,14 +1,26 @@
 -- ns table, saved-variable defaults, the one event hub, combat-safe queue, chat output.
+-- [mod] marks lines added or changed for the alert icons, per-icon hiding and use detection (Dec 2026).
 local addonName, ns = ...
 
 ns.DEFAULTS = {
     version = 1, locked = true, scale = 1, alpha = 1, style = "engraved", animate = true,
     bossOnly = true, combatOnly = true, sideAlign = "middle", cdNumbers = true,
+    -- [mod] swap-back alert icon: on/off, size, saved position
+    warn = true, alertScale = 1, alertPoint = { "CENTER", "CENTER", 0, 120 },
+    -- [mod] out-of-charges (battery) alert icon: on/off, size, saved position (starts just right of the other)
+    batteryAlert = true, batteryAlertScale = 1, batteryAlertPoint = { "CENTER", "CENTER", 80, 120 },
+    -- [mod] show/hide each of the three main-frame icons
+    showSwap = true, showUse = true, showBattery = true,
+    -- [mod] minimap button: on/off, and its angle around the minimap (degrees; 225 = lower left)
+    minimap = true, minimapAngle = 225,
     swapItem = 9449, defaultItem = nil, chargeStyle = "bar", point = { "CENTER", "CENTER", 0, -180 },
 }
 
 ns.state = { onSwapIn = false, usedAt = nil, usedSinceEquip = false, charges = nil, back = {}, boss = nil,
-    combat = false }
+    combat = false,
+    -- [mod] warnPending: a use started a countdown that hasn't run out yet; alertOn: it ran out with the
+    -- swap-in still equipped. (alertTestUntil, set by the Test button, also lives here; it starts out nil.)
+    warnPending = false, alertOn = false }
 
 local STYLES = { game = true, plain = true, gilded = true, engraved = true, badge = true }
 
@@ -26,6 +38,15 @@ function ns.LoadDB(saved)
     if db.sideAlign ~= "top" and db.sideAlign ~= "bottom" then db.sideAlign = "middle" end
     if type(db.scale) ~= "number" then db.scale = 1 end
     db.scale = math.min(2, math.max(0.5, db.scale))
+    if type(db.minimapAngle) ~= "number" then db.minimapAngle = ns.DEFAULTS.minimapAngle end -- [mod]
+    -- [mod] the alert icons' sizes (50%..300%) and saved positions
+    for _, k in ipairs({ "alertScale", "batteryAlertScale" }) do
+        if type(db[k]) ~= "number" then db[k] = 1 end
+        db[k] = math.min(3, math.max(0.5, db[k]))
+    end
+    for _, k in ipairs({ "alertPoint", "batteryAlertPoint" }) do
+        if type(db[k]) ~= "table" or #db[k] ~= 4 then db[k] = { unpack(ns.DEFAULTS[k]) } end
+    end
     if type(db.alpha) ~= "number" then db.alpha = 1 end
     db.alpha = math.min(1, math.max(0, db.alpha))
     if not positiveInt(db.swapItem) then db.swapItem = ns.DEFAULTS.swapItem end
