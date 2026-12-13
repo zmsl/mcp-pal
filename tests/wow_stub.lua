@@ -86,6 +86,14 @@ for _, n in ipairs({ "SetFrameLevel", "SetAllPoints", "SetMovable", "SetClampedT
 end
 
 UIParent = new("Frame")
+Minimap = new("Frame")
+function Frame.GetCenter() return 100, 100 end
+function Frame.GetEffectiveScale() return 1 end
+function Frame:SetHighlightTexture(t) self.highlight = t end
+function GetCursorPosition() return StubGame.cursorX or 0, StubGame.cursorY or 0 end
+SettingsPanel = new("Frame")
+SettingsPanel.shown = false
+function HideUIPanel(f) f.shown = false end
 GameTooltip = { lines = {} }
 function GameTooltip:SetOwner(o) self.owner, self.lines, self.shown = o, {}, false end
 function GameTooltip:SetText(t) self.lines[#self.lines + 1] = t end
@@ -101,7 +109,8 @@ C_Timer = { NewTicker = function(interval, fn)
     function t:Cancel() self.cancelled = true end
     StubGame.tickers[#StubGame.tickers + 1] = t
     return t
-end }
+end, After = function(delay, fn) StubGame.afters[#StubGame.afters + 1] = { delay = delay, fn = fn } end }
+StubGame.afters = {}
 function geterrorhandler() return function(e) StubGame.errors[#StubGame.errors + 1] = e end end
 
 StubGame.wraps = {}

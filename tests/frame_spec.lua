@@ -232,6 +232,21 @@ describe("alert icons", function()
     end)
 end)
 
+describe("alert test", function()
+    before_each(setup)
+    it("shows both alert icons, glowing, for 5 s, then a timer refresh hides them", function()
+        StubGame.counts[274048] = 0 -- even with no battery the test glows
+        ns.Frame.TestAlert()
+        assert.is_true(_G.MCPPalAlert.shown and _G.MCPPalBatteryAlert.shown)
+        assert.is_true(_G.MCPPalBatteryAlert.glow.shown)
+        local after = StubGame.afters[#StubGame.afters]
+        assert.is_true(after.delay > 5)
+        StubGame.now = 100 + after.delay
+        after.fn()
+        assert.is_false(_G.MCPPalAlert.shown or _G.MCPPalBatteryAlert.shown)
+    end)
+end)
+
 describe("layout", function()
     before_each(setup)
     it("with all three buttons hidden the frame stays hidden even with a Pummeler", function()

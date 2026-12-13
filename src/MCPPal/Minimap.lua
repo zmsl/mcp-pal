@@ -1,4 +1,4 @@
--- [mod] This whole file is new (Dec 2026): the minimap button.
+-- The minimap button.
 -- Left-click: open/close the MCP Pal options. Right-click: lock/unlock the frames (to drag the alert icons).
 -- Drag: move the button around the minimap edge. Hand-rolled (no LibDBIcon), so there are no libraries to ship.
 local _, ns = ...

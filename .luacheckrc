@@ -9,6 +9,7 @@ read_globals = {
     "CreateFrame", "InCombatLockdown", "DEFAULT_CHAT_FRAME", "issecretvalue", "GetInventoryItemID", "GetInventoryItemTexture", "GetInventoryItemCooldown", "C_TooltipInfo", "C_Container", "C_Item",
     "C_InstanceEncounter", "GetTime", "SecureHandlerWrapScript", "geterrorhandler",
     "UIParent", "GameTooltip", "C_Timer", "Settings", "GetCursorInfo", "ClearCursor", "wipe",
+    "Minimap", "GetCursorPosition", "SettingsPanel", "HideUIPanel",
 }
 
 files["tests/"] = {
@@ -18,6 +19,6 @@ files["tests/"] = {
         "SECRET", "InCombatLockdown", "CreateFrame", "DEFAULT_CHAT_FRAME", "issecretvalue", "StubGame",
         "GetInventoryItemID", "GetInventoryItemTexture", "GetInventoryItemCooldown", "C_TooltipInfo", "C_Container", "C_Item", "C_InstanceEncounter", "GetTime", "SecureHandlerWrapScript",
         "geterrorhandler", "UIParent", "GameTooltip", "C_Timer", "Settings", "GetCursorInfo", "ClearCursor", "SlashCmdList",
-        "wipe",
+        "wipe", "Minimap", "GetCursorPosition", "SettingsPanel", "HideUIPanel",
     },
 }

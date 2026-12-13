@@ -2,7 +2,7 @@ dofile("tests/wow_stub.lua")
 local ns = {}
 loadfile("src/MCPPal/Core.lua")("MCPPal", ns)
 local hub = StubGame.frames[#StubGame.frames]
-for _, f in ipairs({ "Logic", "Items", "Icons", "Buttons", "Frame", "Settings" }) do
+for _, f in ipairs({ "Logic", "Items", "Icons", "Buttons", "Frame", "Settings", "Minimap" }) do
     loadfile("src/MCPPal/" .. f .. ".lua")("MCPPal", ns)
 end
 
@@ -171,6 +171,49 @@ describe("panel", function()
         ns.Settings.cdNumbers.checked = false
         ns.Settings.cdNumbers.scripts.OnClick(ns.Settings.cdNumbers)
         assert.is_false(ns.db.cdNumbers)
+    end)
+    it("the panel has the new rows: minimap, Show Use, both alerts", function()
+        ns.Settings.minimap.checked = false
+        ns.Settings.minimap.scripts.OnClick(ns.Settings.minimap)
+        assert.is_false(ns.db.minimap)
+        assert.is_false(_G.MCPPalMinimapButton.shown)
+        ns.Settings.showUse.checked = false
+        ns.Settings.showUse.scripts.OnClick(ns.Settings.showUse)
+        assert.is_false(ns.Frame.parts.use.shown)
+        ns.Settings.warn.checked = false
+        ns.Settings.warn.scripts.OnClick(ns.Settings.warn)
+        assert.is_false(ns.db.warn)
+        ns.Settings.warnSize.scripts.OnValueChanged(ns.Settings.warnSize, 150)
+        assert.equal(1.5, ns.db.alertScale)
+        assert.equal(1.5, _G.MCPPalAlert.scale)
+    end)
+    it("the panel carries no hint lines beyond the weapons one", function()
+        local hints = 0
+        for _, f in ipairs(StubGame.frames) do
+            for _, k in pairs(f) do
+                if type(k) == "table" and k.kind == "FontString" and type(k.text) == "string"
+                    and k.text:find("macros still work", 1, true) then hints = hints + 1 end
+            end
+        end
+        assert.equal(0, hints)
+    end)
+    it("/mcppal testwarn runs the alert test, not the panel", function()
+        local real, n = ns.Frame.TestAlert, 0
+        ns.Frame.TestAlert = function() n = n + 1 end
+        StubGame.openedCategory = nil
+        SlashCmdList.MCPPAL(" TestWarn")
+        ns.Frame.TestAlert = real
+        assert.equal(1, n)
+        assert.is_nil(StubGame.openedCategory)
+    end)
+    it("minimap button: left-click opens the options, right-click toggles the lock", function()
+        local b = _G.MCPPalMinimapButton
+        StubGame.openedCategory = nil
+        b.scripts.OnClick(b, "LeftButton")
+        assert.equal(42, StubGame.openedCategory)
+        local was = ns.db.locked
+        b.scripts.OnClick(b, "RightButton")
+        assert.equal(not was, ns.db.locked)
     end)
     it("scale slider writes db as a fraction", function()
         ns.Settings.scale.scripts.OnValueChanged(ns.Settings.scale, 150)

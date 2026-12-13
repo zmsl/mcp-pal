@@ -1,5 +1,4 @@
 -- Game reads. Every client value that can be secret is checked before use; nil means "not known".
--- [mod] marks lines added or changed for the alert icons, per-icon hiding and use detection (Dec 2026).
 local _, ns = ...
 local Items = {}
 ns.Items = Items
@@ -112,9 +111,9 @@ function Items.Refresh()
     local main = raw
     local on = main == id
     setOnSwapIn(st, on)
-    local before = st.charges -- [mod] charges before this read, to spot a use
+    local before = st.charges -- charges before this read, to spot a use
     st.charges = Items.ReadCharges(id)
-    -- [mod] a charge spent while equipped is a use, even one made outside the Use button (own macro,
+    -- a charge spent while equipped is a use, even one made outside the Use button (own macro,
     -- keybind); skip it when the Use button already counted this one in the last 2 s
     if on and before and st.charges and st.charges < before
         and not (st.usedAt and GetTime() - st.usedAt < 2) then

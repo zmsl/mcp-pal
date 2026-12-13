@@ -1,17 +1,16 @@
 -- ns table, saved-variable defaults, the one event hub, combat-safe queue, chat output.
--- [mod] marks lines added or changed for the alert icons, per-icon hiding and use detection (Dec 2026).
 local addonName, ns = ...
 
 ns.DEFAULTS = {
     version = 1, locked = true, scale = 1, alpha = 1, style = "engraved", animate = true,
     bossOnly = true, combatOnly = true, sideAlign = "middle", cdNumbers = true,
-    -- [mod] swap-back alert icon: on/off, size, saved position
+    -- swap-back alert icon: on/off, size, saved position
     warn = true, alertScale = 1, alertPoint = { "CENTER", "CENTER", 0, 120 },
-    -- [mod] out-of-charges (battery) alert icon: on/off, size, saved position (starts just right of the other)
+    -- out-of-charges (battery) alert icon: on/off, size, saved position (starts just right of the other)
     batteryAlert = true, batteryAlertScale = 1, batteryAlertPoint = { "CENTER", "CENTER", 80, 120 },
-    -- [mod] show/hide each of the three main-frame icons
+    -- show/hide each of the three main-frame icons
     showSwap = true, showUse = true, showBattery = true,
-    -- [mod] minimap button: on/off, and its angle around the minimap (degrees; 225 = lower left)
+    -- minimap button: on/off, and its angle around the minimap (degrees; 225 = lower left)
     minimap = true, minimapAngle = 225,
     swapItem = 9449, defaultItem = nil, chargeStyle = "bar", point = { "CENTER", "CENTER", 0, -180 },
 }
@@ -35,8 +34,8 @@ function ns.LoadDB(saved)
     if db.sideAlign ~= "top" and db.sideAlign ~= "bottom" then db.sideAlign = "middle" end
     if type(db.scale) ~= "number" then db.scale = 1 end
     db.scale = math.min(2, math.max(0.5, db.scale))
-    if type(db.minimapAngle) ~= "number" then db.minimapAngle = ns.DEFAULTS.minimapAngle end -- [mod]
-    -- [mod] the alert icons' sizes (50%..300%) and saved positions
+    if type(db.minimapAngle) ~= "number" then db.minimapAngle = ns.DEFAULTS.minimapAngle end
+    -- the alert icons' sizes (50%..300%) and saved positions
     for _, k in ipairs({ "alertScale", "batteryAlertScale" }) do
         if type(db[k]) ~= "number" then db[k] = 1 end
         db[k] = math.min(3, math.max(0.5, db[k]))

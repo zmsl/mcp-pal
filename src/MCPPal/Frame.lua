@@ -1,5 +1,4 @@
 -- The container frame: layout, icons, charges, countdown, glow, tooltips, drag.
--- [mod] marks lines added or changed for the alert icons, per-icon hiding and use detection (Dec 2026).
 -- The frame and its three buttons are protected: only ApplyLayout touches them, and only out of combat.
 local _, ns = ...
 local Frame = {}
@@ -106,7 +105,7 @@ local function place(btn, parent, size, x)
     btn.icon:SetAllPoints()
 end
 
--- [mod] ---- Alert icons (this whole section, up to Frame.Create, is new) ----
+-- ---- Alert icons ----
 -- Two movable icons, each with the same proc glow as the main frame's buttons:
 --   A, swap back: the weapon to swap back to, while you hold a Pummeler that does nothing for you
 --   B, out of charges: the battery item, while the Pummeler has 0 charges
@@ -268,7 +267,7 @@ function Frame.Create()
     P.tab.label:SetPoint("CENTER", P.tab, "CENTER", 0, 0)
     P.tab.label:SetTextColor(0.06, 0.07, 0.09)
     P.tab.label:SetText("MCP Pal · drag to move")
-    -- [mod] the two alert icons (see "Alert icons" above), plus the battery count drawn over the glow
+    -- the two alert icons (see "Alert icons" above), plus the battery count drawn over the glow
     A = createAlert("MCPPalAlert", "alertPoint", "Swap-back alert")
     B = createAlert("MCPPalBatteryAlert", "batteryAlertPoint", "Out of charges alert")
     local top = CreateFrame("Frame", nil, B) -- keeps the battery count above the glow
@@ -308,7 +307,7 @@ function Frame.Refresh()
     P.battery.icon:SetDesaturated(n == 0)
     if n ~= lastCount then lastCount = n; P.count:SetText(tostring(n)) end
 
-    -- [mod] added "P.use:IsShown()": the charge tab/pips belong to the Use icon, so they hide with it
+    -- the charge tab/pips belong to the Use icon, so they hide with it
     local filled = type(st.charges) == "number" and st.onSwapIn and P.use:IsShown() and math.min(st.charges, 3)
     local bar, other = db.chargeStyle ~= "pips"
     local art_ = bar and SLOT or PIP
@@ -338,7 +337,7 @@ function Frame.Refresh()
     borderState.combatOnly, borderState.combat = db.combatOnly, st.combat
     borderState.usedSinceEquip, borderState.charges, borderState.left = st.usedSinceEquip, st.charges, left
     local useGlow, swapGlow = ns.Logic.borders(borderState)
-    -- [mod] added the IsShown() checks: a hidden icon gets no glow (glows are separate frames, so they
+    -- a hidden icon gets no glow (glows are separate frames, so they
     -- don't hide with their icon); then the alert icons are updated
     setBorder(P.useBorder, useGlow and P.use:IsShown(), db.animate)
     setBorder(P.swapBorder, swapGlow and P.swap:IsShown(), db.animate)
@@ -379,7 +378,7 @@ local function applyLayout()
     f:EnableMouse(not db.locked)
     f:RegisterForDrag("LeftButton") -- the lock is EnableMouse; the client rejects RegisterForDrag(nil)
     P.outline:SetShown(not db.locked)
-    -- [mod] per-icon hiding. Secure buttons: shown/hidden only here, out of combat.
+    -- per-icon hiding. Secure buttons: shown/hidden only here, out of combat.
     -- A hidden button still answers its /click macro.
     P.swap:SetShown(db.showSwap)
     P.use:SetShown(db.showUse)
@@ -392,8 +391,8 @@ end
 
 function Frame.ApplyLayout()
     if P and ns.db then ns.RunOutOfCombat("layout", applyLayout) end
-    alertLayout() -- [mod] the alert icons are plain frames: fine to move in combat
-    Frame.Refresh() -- [mod] shows or hides the alerts' placement previews with the lock
+    alertLayout() -- the alert icons are plain frames: fine to move in combat
+    Frame.Refresh() -- shows or hides the alerts' placement previews with the lock
 end
 
 function Frame.ApplyShown()
@@ -402,7 +401,7 @@ end
 
 function Frame.ResetPosition()
     ns.db.point = { unpack(ns.DEFAULTS.point) }
-    ns.db.alertPoint = { unpack(ns.DEFAULTS.alertPoint) } -- [mod] the alert icons reset too
+    ns.db.alertPoint = { unpack(ns.DEFAULTS.alertPoint) } -- the alert icons reset too
     ns.db.batteryAlertPoint = { unpack(ns.DEFAULTS.batteryAlertPoint) }
     Frame.ApplyLayout()
 end
