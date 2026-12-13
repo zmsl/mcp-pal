@@ -1,4 +1,5 @@
 -- The three secure buttons. Everything here that changes them runs out of combat.
+-- [mod] marks lines added or changed for the alert icons, per-icon hiding and use detection (Dec 2026).
 local _, ns = ...
 
 local Buttons = {}
@@ -37,11 +38,11 @@ local function hookOnce(b, fn)
     end)
 end
 
-local function onUse()
+local function onUse(self) -- [mod] takes the button (was no arguments)
     local s = ns.state
+    if self.mcpLocked then return end -- [mod] the click landed during the lockout: nothing was used
     if ns.Logic.startsCountdown(s.onSwapIn, s.charges) then
-        s.usedAt, s.usedSinceEquip = GetTime(), true
-        s.lastUseAt = s.usedAt
+        ns.Items.MarkUsed() -- [mod] was: set usedAt/usedSinceEquip/lastUseAt here; now also arms the alert
         if ns.Frame and ns.Frame.Refresh then ns.Frame.Refresh() end
     end
 end
@@ -79,6 +80,10 @@ function Buttons.Create(parent)
     local header = CreateFrame("Frame", nil, nil, "SecureHandlerBaseTemplate")
     SecureHandlerWrapScript(swap, "OnClick", header, Buttons.SWAP_SNIPPET)
     local use = make("MCPPalUse", parent, "/use 16")
+    -- [mod] before the macro runs: note whether the weapon could be used at all (read by onUse)
+    use:HookScript("PreClick", function(self, _, down)
+        if not down then self.mcpLocked = ns.Items.SwapInLocked() end
+    end)
     hookOnce(use, onUse)
     hookOnce(swap, onSwap)
     frames = { use = use, swap = swap, battery = make("MCPPalBattery", parent, "/use item:274048") }
