@@ -177,10 +177,16 @@ local function showAlert(f, live, texture, grey)
     setBorder(f.glow, (live and not grey) and true or false, ns.db.animate)
 end
 
--- the game's own item icon of the weapon you'd swap back to
+-- the art follows the icon style, as the main frame: the weapon you'd swap back to, and the battery
 local function alertTexture()
-    local id = ns.state.back.main or ns.db.defaultItem
-    return id and ns.Items.Icon(id) or FALLBACK_ICON
+    local id, style = ns.state.back.main or ns.db.defaultItem, ns.db.style
+    if not id then return FALLBACK_ICON end
+    return style ~= "game" and ns.Icons.Texture(style, ns.Items.Shape(id)) or ns.Items.Icon(id) or FALLBACK_ICON
+end
+
+local function batteryTexture()
+    if ns.db.style == "game" then return ns.Items.Icon(BATTERY) or FALLBACK_ICON end
+    return ns.Icons.Texture(ns.db.style, "battery")
 end
 
 -- called at the end of every Frame.Refresh; batteries: count in bags, left: haste countdown seconds
@@ -191,7 +197,7 @@ local function updateAlert(s, batteries)
     showAlert(A, (db.warn and ns.Logic.swapBack(s)) or testing, alertTexture())
     -- out of charges, equipped or in the bags; grey with no battery to put in, as the Battery button
     local empty = db.batteryAlert and st.charges == 0
-    showAlert(B, empty or testing, ns.Items.Icon(BATTERY) or FALLBACK_ICON, not testing and batteries == 0)
+    showAlert(B, empty or testing, batteryTexture(), not testing and batteries == 0)
     B.count:SetText(tostring(batteries))
 end
 
