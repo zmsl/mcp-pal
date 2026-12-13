@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## v1.0.4
+
+- **Alert icons:** two big, movable icons of their own, drawn in your icon style.
+  - **Swap back** shows your weapon, glowing, once the Pummeler's Haste is over or it's empty.
+  - **Out of charges** shows the battery when the Pummeler needs recharging (grey if you have no batteries).
+  - Each can be turned off or resized (Options → Alerts). Unlock the frame to drag them. **Test alerts** or `/mcppal testwarn` shows both for 5 seconds.
+- **Show only what you use:** hide any of the Swap, Use and Battery buttons (Options → Buttons). With all three hidden the frame is gone; the macros and alerts still work.
+- **Minimap button:** left-click opens the options, right-click locks or unlocks, drag moves it.
+- **Fixed:** a Use click during the equip lockout or cooldown no longer starts a countdown, and a use from your own macro or keybind is now counted.
+
 ## v1.0.3
 
 - **Out of the way:** the frame hides while you have no Manual Crowd Pummeler equipped or in your bags, and comes back when you do. Untick Lock position to show it anyway for placing. Picked up mid-fight, it appears when combat ends.
