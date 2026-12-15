@@ -78,8 +78,16 @@ function Frame:SetCooldown(start, dur) self.cd = { start, dur } end
 function Frame:Clear() self.cd = nil end
 function Frame:SetSize(w, h) self.w, self.h = w, h end
 function Frame:GetWidth() return self.w or 0 end
+function Frame:SetFont(_, size) self.fontSize = size end
+function Frame:Enable() self.enabled = true end
+function Frame:Disable() self.enabled = false end
+
+-- group and instance: specs set StubGame.raid, StubGame.group, StubGame.instance ("none", "party", "raid", "pvp", ...)
+function IsInRaid() return StubGame.raid or false end
+function IsInGroup() return StubGame.group or StubGame.raid or false end
+function IsInInstance() local t = StubGame.instance or "none"; return t ~= "none", t end
 for _, n in ipairs({ "SetFrameLevel", "SetAllPoints", "SetMovable", "SetClampedToScreen", "ClearAllPoints",
-    "SetFont", "SetJustifyH", "SetTextColor", "SetColorTexture", "SetBackdrop",
+    "SetJustifyH", "SetTextColor", "SetColorTexture", "SetBackdrop",
     "SetBackdropBorderColor", "SetFrameStrata", "SetHideCountdownNumbers", "SetDrawEdge", "SetDrawBling",
     "SetShadowOffset", "SetShadowColor" }) do
     Frame[n] = function() end
@@ -183,7 +191,6 @@ function Frame:GetValue() return self.value end
 function Frame:GetText() return self.text or "" end
 function Frame:GetStringWidth() return #(self.text or "") * 6 end
 function Frame:SetScrollChild(child) self.child = child end
-function Frame.Enable() end
 for _, n in ipairs({ "SetNumeric", "SetAutoFocus", "SetMinMaxValues", "SetValueStep", "SetObeyStepOnDrag", "ClearFocus",
     "SetNormalTexture", "SetMaxLetters", "SetWidth", "SetCursor", "SetHeight", "SetBackdropColor" }) do
     Frame[n] = function() end

@@ -17,6 +17,11 @@ recharge it with a 9-60 Battery Pack, and swap back to your weapon. Every click 
   "Test alerts" (or `/mcppal testwarn`) shows both for 5 seconds.
 - **Show only what you use:** hide any of the three buttons. With all three hidden the frame is gone, and the
   macros and alert icons still work.
+- **Your layout:** put Use or Swap in the big middle slot, size the middle and side buttons, set the spacing,
+  and line the side icons up with the middle one's top, centre or bottom.
+- **Show where you want it:** anywhere, only in a party or raid, or only in a raid (never in battlegrounds or
+  arenas for the last two). The alert icons follow the same rule.
+- **Icon zoom** for the Game style: crops the item icons' grey edge.
 - **Minimap button:** left-click opens the options, right-click locks or unlocks, drag moves it.
 - **Counts every use:** a Use click during the equip lockout or cooldown starts no countdown, and a use from
   your own macro or keybind is counted when the charge drops.
@@ -24,7 +29,8 @@ recharge it with a 9-60 Battery Pack, and swap back to your weapon. Every click 
 - **Five icon styles:** Game icons, Plain, Gilded, Engraved or Coloured badge. Weapon art follows your
   weapon's type.
 - **Settings** under Options → AddOns → MCP Pal, or type `/mcppal`:
-  - Lock and move the frame, and scale it.
+  - Lock and move the frame, and scale it; choose where it shows.
+  - Pick the middle button, button sizes and spacing.
   - Pick the icon style and choose an animated or a steady glow.
   - Set the swap-in and default weapons by dragging an item into a slot or typing its item ID.
 - **Per character:** every character keeps its own weapons and settings.

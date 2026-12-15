@@ -84,9 +84,11 @@ describe("panel", function()
         ns.state.onSwapIn, ns.state.charges = true, nil
         SlashCmdList.MCPPAL(" Status")
         assert.is_nil(StubGame.openedCategory)
-        assert.truthy(StubGame.chat[#StubGame.chat - 1]:find("swap-in 9449, equipped true, charges nil", 1, true))
-        local glow = StubGame.chat[#StubGame.chat]
+        assert.truthy(StubGame.chat[#StubGame.chat - 2]:find("swap-in 9449, equipped true, charges nil", 1, true))
+        local glow = StubGame.chat[#StubGame.chat - 1]
         assert.truthy(glow:find("glow: combat false (only true), boss false (only true)", 1, true))
+        assert.truthy(StubGame.chat[#StubGame.chat]:find(
+            "layout: middle use, sizes 56/32, spacing 8, zoom 0%; show in anywhere (here true)", 1, true))
     end)
     it("a dragged item sets the slot and clears the cursor", function()
         StubGame.cursor = { "item", 1234 }
@@ -218,5 +220,41 @@ describe("panel", function()
     it("scale slider writes db as a fraction", function()
         ns.Settings.scale.scripts.OnValueChanged(ns.Settings.scale, 150)
         assert.equal(1.5, ns.db.scale)
+    end)
+    it("Show in stores the choice and hides the frame outside a group", function()
+        ns.Frame.Refresh, ns.Frame.ApplyShown = function() end, function() end
+        StubGame.raid, StubGame.group, StubGame.instance = false, false, "none"
+        local c = ns.Settings.showIn
+        assert.equal(3, #c)
+        c[3].scripts.OnClick()
+        assert.equal("raid", ns.db.showIn)
+        assert.is_false(ns.state.here)
+        c[1].scripts.OnClick()
+        assert.is_true(ns.state.here)
+    end)
+    it("Middle button and the size sliders store whole pixels and move the buttons", function()
+        ns.Settings.middle[2].scripts.OnClick()
+        assert.equal("swap", ns.db.middle)
+        assert.equal("CENTER", ns.Frame.parts.swap.point[1])
+        assert.equal(ns.Frame.parts.frame, ns.Frame.parts.swap.point[2])
+        ns.Settings.bigSize.scripts.OnValueChanged(ns.Settings.bigSize, 63.9999)
+        assert.equal(64, ns.db.bigSize)
+        assert.equal(64, ns.Frame.parts.swap.w)
+        ns.Settings.smallSize.scripts.OnValueChanged(ns.Settings.smallSize, 40)
+        ns.Settings.spacing.scripts.OnValueChanged(ns.Settings.spacing, 4)
+        assert.equal(40, ns.Frame.parts.use.w)
+        assert.equal(-(32 + 4 + 20), ns.Frame.parts.use.point[4])
+    end)
+    it("Icon zoom stores the percent and is enabled only for the Game style", function()
+        ns.Settings.zoom.scripts.OnValueChanged(ns.Settings.zoom, 12)
+        assert.equal(12, ns.db.zoom)
+        ns.db.style = "engraved"
+        local panel
+        for _, f in ipairs(StubGame.frames) do if f.scripts.OnShow and f.kind == "Frame" then panel = f end end
+        panel.scripts.OnShow()
+        assert.is_false(ns.Settings.zoom.enabled)
+        ns.Settings.styleTiles[1].scripts.OnClick() -- Game
+        assert.equal("game", ns.db.style)
+        assert.is_true(ns.Settings.zoom.enabled)
     end)
 end)

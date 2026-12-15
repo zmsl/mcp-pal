@@ -18,10 +18,10 @@ Run with restrictions forced (the addon-restriction CVars on), on a character wi
 - [ ] Use that fails (cooldown or GCD): the countdown does not start (or restarts correctly).
 - [ ] Cooldown swipe on the Pummeler icon: equip it out of combat, a 30 s swipe; press Use, a swipe matching the game's cooldown (about 3 min); swap away and back mid-cooldown, the longer one shows. Repeat in combat with restrictions forced.
 - [ ] Opacity: drag to 0%, the frame vanishes but clicks and `/click` macros still work; 50% fades it evenly; survives `/reload`.
-- [ ] Settings panel (`/mcppal`): matches the design canvas (sections Frame, Look, Glow, Weapons, Macros; label column; picture tiles for style and charges); scrolls to the macros; nothing clipped at the right edge; tiles, sliders, slots and × all work.
+- [ ] Settings panel (`/mcppal`): matches the design canvas (sections Frame, Visibility, Buttons, Look, Glow, Alerts, Weapons, Macros; label column; picture tiles for style and charges); scrolls to the macros; nothing clipped at the right edge; tiles, sliders, slots and × all work.
 - [ ] Glow: with In combat only and Boss fights only both unticked, Swap glows (Pummeler in bags) and Use glows (Pummeler equipped, unused) out of combat. With In combat only ticked, the glow appears on pulling a mob and goes on leaving combat. `/mcppal status` second line shows the glow inputs.
 - [ ] Battery glow: Pummeler at 0 charges (equipped, then in bags) with a battery in the bags: Battery glows out of combat and outside boss fights; recharging (charges > 0) or no batteries left: it stops.
-- [ ] Side icons (Look): Top, Middle and Bottom line Swap and Battery up with the Use icon's top edge, centre and bottom edge; the choice sticks after `/reload`; changed in combat it applies when combat ends.
+- [ ] Side icons (Buttons): Top, Middle and Bottom line Swap and Battery up with the Use icon's top edge, centre and bottom edge; the choice sticks after `/reload`; changed in combat it applies when combat ends.
 - [ ] Cooldown numbers (Look, default on): after the 30 s haste countdown ends, the Use icon shows the cooldown left ("2m", then seconds) until the swipe ends; unticked, the swipe shows no number. The haste countdown still shows either way.
 - [ ] Hidden without a Pummeler: bank or vendor the Pummeler and the frame hides; take it back and it shows; equipped it shows; Lock position unticked shows the frame anyway; looting it mid-fight shows the frame when combat ends.
 - [ ] Charge pips and the pips/outline look.
@@ -47,3 +47,12 @@ Run with restrictions forced (the addon-restriction CVars on), on a character wi
 - [ ] Show Swap / Use / Battery: each hides its button (and its glow, and the charge bar with Use); all three hidden removes the frame; the `/click` macros still work.
 - [ ] Use click during the 30 s equip lockout: no countdown starts. Use from your own macro or keybind: countdown and swipe start when the charge drops.
 - [ ] Minimap button: shows the Pummeler; left-click opens/closes options; right-click toggles the lock; drag moves it around the edge and the place survives `/reload`; the Minimap button checkbox hides it.
+
+## Layout, zoom, visibility (1.1)
+
+- [ ] Defaults after updating: the frame looks exactly as in 1.0.4 (Use big in the middle, Swap left, Battery right, same sizes and gaps).
+- [ ] Middle button Swap: Swap is big in the middle, Use small on the left with its charge bar or pips, cooldown swipe and countdown shrunk to fit; Battery on the right. Back to Use restores 1.0.4. No error either way.
+- [ ] Middle size, Side size, Spacing sliders: buttons, glows and the frame outline (unlocked) resize live; Side icons Top/Middle/Bottom still line up; changes made in combat apply when combat ends; all survive `/reload`.
+- [ ] Icon zoom: greyed out for the drawn styles; with Game style, 0% shows the item icons' grey edge, ~8% removes it, 30% crops close; the alert icons follow; switching to a drawn style shows its art whole.
+- [ ] Show in, Party or raid: solo the frame and alerts hide; join a party (or a raid) and they show; in a battleground or arena they hide. Raid only: a party hides them, a raid shows them. Unlocked always shows the frame. Joining a group mid-fight shows the frame when combat ends.
+- [ ] `/mcppal status` third line shows the layout, zoom and Show in, with "here" true or false.

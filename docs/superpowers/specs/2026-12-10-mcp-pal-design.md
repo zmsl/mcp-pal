@@ -67,7 +67,8 @@ Locking again hides the outline. Position and scale are saved.
 Saved per character (owner, 2026-12-10): `SavedVariablesPerCharacter: MCPPalDB`.
 
 Current panel (owner-approved options design, https://claude.ai/artifact/UM61QkG3HhTEBuPF1SdNog, plus later owner
-requests and the friend's alert update integrated 2026-12-13):
+requests, the friend's alert update integrated 2026-12-13, and the 1.1 layout options, board "Proposed 1.1 panel",
+approved 2026-12-14):
 
 | Section | Setting | Default |
 |---|---|---|
@@ -76,10 +77,14 @@ requests and the friend's alert update integrated 2026-12-13):
 | Frame | Opacity (0-100%) | 100% |
 | Frame | Reset position (button; also resets the alert icons) | |
 | Frame | Minimap button | on |
+| Visibility | Show in: Anywhere, Party or raid, Raid only (never battlegrounds or arenas; hides the alerts too; unlocked always shows) | Anywhere |
 | Buttons | Show Swap, Show Use, Show Battery (all off: no frame; macros and alerts still work) | on |
+| Buttons | Middle button: Use or Swap (the other sits left, Battery right; charges, swipe and countdown stay on Use) | Use |
+| Buttons | Middle size (32-96 px), Side size (20-64 px), Spacing (0-24 px) | 56, 32, 8 |
+| Buttons | Side icons: Top, Middle, Bottom | Middle |
 | Look | Icon style: Game, Plain, Gilded, Engraved, Badge | Engraved |
+| Look | Icon zoom (0-30%, Game style only; the alerts follow) | 0% |
 | Look | Charges: Bar or Pips | Bar |
-| Look | Side icons: Top, Middle, Bottom | Middle |
 | Look | Cooldown numbers | on |
 | Look | Animated border | on |
 | Glow | In combat only | on |
@@ -93,7 +98,7 @@ requests and the friend's alert update integrated 2026-12-13):
 **Alert icons** are plain frames apart from the main frame, so they show and hide in combat and are not clickable.
 Swap back (`Logic.swapBack`): Pummeler equipped, Haste over, and used since equipping or empty. Out of charges: the
 Pummeler reads 0 charges; it glows only with a battery in the bags (grey without), as the Battery button. Neither is
-gated by the Glow options. Both draw in the icon style, glow with the Animated border setting, and show grey with
+gated by the Glow options; both follow Show in. Both draw in the icon style, glow with the Animated border setting, and show grey with
 "drag to move" while unlocked.
 
 **Item slots** look like bag slots: a filled slot shows the item's icon and its tooltip on hover; an empty slot shows a

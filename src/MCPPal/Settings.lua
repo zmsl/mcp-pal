@@ -94,13 +94,14 @@ local function writer(c)
         return cb
     end
 
-    function w.slider(label, name, lo, hi, onValue)
+    -- unit nil: a percent slider that hands onValue a fraction; else whole numbers shown with the unit
+    function w.slider(label, name, lo, hi, onValue, step, unit)
         local y = w.row(label, 36)
         local sl = CreateFrame("Slider", name, c, "OptionsSliderTemplate")
         sl:SetPoint("TOPLEFT", CX, y - 12)
         sl:SetWidth(200)
         sl:SetMinMaxValues(lo, hi)
-        sl:SetValueStep(5)
+        sl:SetValueStep(step or 5)
         sl:SetObeyStepOnDrag(true)
         for _, k in ipairs({ "Low", "High", "Text" }) do -- the template's own min/max/title texts: the row says it
             local fs = name and _G[name .. k]
@@ -109,6 +110,11 @@ local function writer(c)
         local pct = text(c, "", CX + 214, y - 11)
         pct:SetTextColor(GREY[1], GREY[2], GREY[3])
         sl:SetScript("OnValueChanged", function(_, v)
+            if unit then
+                v = math.floor(v + 0.5)
+                pct:SetText(v .. unit)
+                return onValue(v)
+            end
             pct:SetText(v .. "%")
             onValue(v / 100)
         end)
@@ -161,7 +167,8 @@ local function writer(c)
     end
 
     -- text choices in one row: options = { { key, caption }, ... }; one is chosen
-    function w.choice(label, options, current, choose)
+    function w.choice(label, options, current, choose, width)
+        width = width or 72
         local y = w.row(label, 32)
         local buttons = {}
         local function paint()
@@ -173,8 +180,8 @@ local function writer(c)
         end
         for i, o in ipairs(options) do
             local b = CreateFrame("Button", nil, c, "BackdropTemplate")
-            b:SetSize(72, 24)
-            b:SetPoint("TOPLEFT", CX + (i - 1) * 78, y - 4)
+            b:SetSize(width, 24)
+            b:SetPoint("TOPLEFT", CX + (i - 1) * (width + 6), y - 4)
             b.key = o[1]
             b.caption = b:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
             b.caption:SetPoint("CENTER")
@@ -294,10 +301,30 @@ local function build()
     local minimap = w.check("Minimap button", "minimap", function() ns.MinimapButton.Update() end)
 
     w.gap(16)
+    w.section("Visibility")
+    local showInOptions = { { "anywhere", "Anywhere" }, { "group", "Party or raid" }, { "raid", "Raid only" } }
+    local function setShowIn(k)
+        ns.db.showIn = k
+        ns.UpdateHere()
+        refresh()
+        ns.Frame.ApplyShown()
+    end
+    local showIn = w.choice("Show in", showInOptions, function() return ns.db.showIn end, setShowIn, 96)
+
+    w.gap(16)
     w.section("Buttons")
     local showSwap = w.check("Show Swap", "showSwap", layout)
     local showUse = w.check("Show Use", "showUse", layout)
     local showBattery = w.check("Show Battery", "showBattery", layout)
+    local middle = w.choice("Middle button", { { "use", "Use" }, { "swap", "Swap" } },
+        function() return ns.db.middle end, function(k) ns.db.middle = k; layout() end)
+    local bigSize = w.slider("Middle size", "MCPPalBigSize", 32, 96, function(v) ns.db.bigSize = v; layout() end,
+        2, " px")
+    local smallSize = w.slider("Side size", "MCPPalSmallSize", 20, 64, function(v) ns.db.smallSize = v; layout() end,
+        2, " px")
+    local spacing = w.slider("Spacing", "MCPPalSpacing", 0, 24, function(v) ns.db.spacing = v; layout() end, 1, " px")
+    local sides = w.choice("Side icons", { { "top", "Top" }, { "middle", "Middle" }, { "bottom", "Bottom" } },
+        function() return ns.db.sideAlign end, function(k) ns.db.sideAlign = k; layout() end)
 
     w.gap(16)
     w.section("Look")
@@ -307,14 +334,15 @@ local function build()
             or ns.Icons.Texture(st[1], "mcp")
         styleOptions[i] = { st[1], st[2], tex }
     end
+    local zoom -- the slider below; it works on the Game style only
+    local function zoomEnabled() if ns.db.style == "game" then zoom:Enable() else zoom:Disable() end end
     local styles = w.tiles("Icon style", styleOptions, function() return ns.db.style end,
-        function(k) ns.db.style = k; refresh() end)
+        function(k) ns.db.style = k; zoomEnabled(); refresh() end)
     w.gap(4)
+    zoom = w.slider("Icon zoom", "MCPPalZoom", 0, 30, function(v) ns.db.zoom = v; refresh() end, 1, "%")
     local chargeOptions = { { "bar", "Bar", MEDIA .. "preview_bar" }, { "pips", "Pips", MEDIA .. "preview_pips" } }
     local charges = w.tiles("Charges", chargeOptions, function() return ns.db.chargeStyle end,
         function(k) ns.db.chargeStyle = k; refresh() end)
-    local sides = w.choice("Side icons", { { "top", "Top" }, { "middle", "Middle" }, { "bottom", "Bottom" } },
-        function() return ns.db.sideAlign end, function(k) ns.db.sideAlign = k; layout() end)
     local cdNumbers = w.check("Cooldown numbers", "cdNumbers", refresh)
     local anim = w.check("Animated border", "animate", refresh)
 
@@ -337,6 +365,8 @@ local function build()
     Settings_.styleTiles, Settings_.chargeTiles, Settings_.sideChoice = styles, charges, sides
     Settings_.minimap, Settings_.warn, Settings_.warnSize, Settings_.batteryAlert = minimap, warn, warnSize, battery
     Settings_.showUse = showUse
+    Settings_.showIn, Settings_.middle, Settings_.bigSize, Settings_.smallSize = showIn, middle, bigSize, smallSize
+    Settings_.spacing, Settings_.zoom = spacing, zoom
 
     w.gap(16)
     w.section("Weapons")
@@ -368,9 +398,16 @@ local function build()
         batterySize:SetValue(math.floor(ns.db.batteryAlertScale * 100 + 0.5))
         scale:SetValue(math.floor(ns.db.scale * 100 + 0.5))
         opacity:SetValue(math.floor(ns.db.alpha * 100 + 0.5))
+        bigSize:SetValue(ns.db.bigSize)
+        smallSize:SetValue(ns.db.smallSize)
+        spacing:SetValue(ns.db.spacing)
+        zoom:SetValue(ns.db.zoom)
+        zoomEnabled()
         styles.paint()
         charges.paint()
         sides.paint()
+        showIn.paint()
+        middle.paint()
         for _, slot in pairs(Settings_.slots) do slot.Update() end
     end)
     return p
@@ -395,6 +432,9 @@ local function status()
         tostring(st.combat), tostring(ns.db.combatOnly), tostring(st.boss), tostring(ns.db.bossOnly),
         tostring(st.usedSinceEquip), tostring(P and P.useBorder:IsShown()), tostring(P and P.swapBorder:IsShown()),
         tostring(P and P.batteryBorder:IsShown())))
+    local db = ns.db
+    ns.Print(("layout: middle %s, sizes %d/%d, spacing %d, zoom %d%%; show in %s (here %s)"):format(
+        db.middle, db.bigSize, db.smallSize, db.spacing, db.zoom, db.showIn, tostring(st.here)))
 end
 
 SlashCmdList["MCPPAL"] = function(msg)

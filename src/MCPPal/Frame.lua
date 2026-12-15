@@ -19,19 +19,23 @@ for _, style in ipairs({ "plain", "gilded", "engraved", "badge" }) do TAB[style]
 
 -- The glow is the game's own spell alert (ActionButtonSpellAlertTemplate), sized as the game sizes it for a
 -- 45 px action button: frame 1.4x the button, birth flipbook 150 px, steady glow 49 px.
-local function newBorder(parent, anchor, size)
+local function sizeBorder(b, size)
     local k = size / 45
-    local b = CreateFrame("Frame", nil, parent)
     b:SetSize(size * 1.4, size * 1.4)
+    b.alert.ProcStartFlipbook:SetSize(150 * k, 150 * k)
+    b.alert.ProcAltGlow:SetSize(49 * k, 49 * k)
+end
+
+local function newBorder(parent, anchor, size)
+    local b = CreateFrame("Frame", nil, parent)
     b:SetPoint("CENTER", anchor, "CENTER", 0, 0)
     b:SetFrameLevel(anchor:GetFrameLevel() + 2)
     b:EnableMouse(false) -- clicks pass through to the secure button
     local a = CreateFrame("Frame", nil, b, "ActionButtonSpellAlertTemplate")
     a:SetAllPoints()
     a:Show()
-    a.ProcStartFlipbook:SetSize(150 * k, 150 * k)
-    a.ProcAltGlow:SetSize(49 * k, 49 * k)
     b.alert = a
+    sizeBorder(b, size)
     b:Hide()
     return b
 end
@@ -91,16 +95,8 @@ local function swapTip()
     GameTooltip:AddLine("Macro: /click MCPPalSwap", 0.6, 0.64, 0.7)
 end
 
-local function art(f, layer, sub, w, h, point, rel, relPoint, x, y)
-    local t = f:CreateTexture(nil, layer, nil, sub)
-    t:SetSize(w, h)
-    t:SetPoint(point, rel, relPoint, x, y)
-    return t
-end
-
-local function place(btn, parent, size, x)
-    btn:SetSize(size, size)
-    btn:SetPoint("CENTER", parent, "CENTER", x, 0)
+-- sizes and places are set by applyLayout, from the options
+local function place(btn)
     btn.icon = btn:CreateTexture(nil, "ARTWORK")
     btn.icon:SetAllPoints()
 end
@@ -169,6 +165,8 @@ end
 local function showAlert(f, live, texture, grey)
     if live or not ns.db.locked then
         f.icon:SetTexture(texture)
+        local l, r = ns.Logic.texCoord(ns.db.style, ns.db.zoom)
+        f.icon:SetTexCoord(l, r, l, r)
         f.icon:SetDesaturated(not live or grey)
         f:Show()
     else
@@ -194,9 +192,10 @@ end
 local function updateAlert(s, batteries)
     local db, st = ns.db, ns.state
     local testing = st.alertTestUntil ~= nil and st.alertTestUntil > GetTime()
-    showAlert(A, (db.warn and ns.Logic.swapBack(s)) or testing, alertTexture())
+    -- Show in hides the alerts with the frame (st.here); the test shows them anywhere
+    showAlert(A, (st.here and db.warn and ns.Logic.swapBack(s)) or testing, alertTexture())
     -- out of charges, equipped or in the bags; grey with no battery to put in, as the Battery button
-    local empty = db.batteryAlert and st.charges == 0
+    local empty = st.here and db.batteryAlert and st.charges == 0
     showAlert(B, empty or testing, batteryTexture(), not testing and batteries == 0)
     B.count:SetText(tostring(batteries))
 end
@@ -211,7 +210,6 @@ end
 function Frame.Create()
     if P then return P end
     local f = CreateFrame("Frame", "MCPPalFrame", UIParent)
-    f:SetSize(160, 96)
     f:SetMovable(true)
     f:SetClampedToScreen(true)
     local function dragStart() if not InCombatLockdown() then f:StartMoving() end end
@@ -223,9 +221,9 @@ function Frame.Create()
     f:SetScript("OnDragStart", dragStart)
     f:SetScript("OnDragStop", dragStop)
     local b = ns.Buttons.Create(f)
-    place(b.swap, f, 32, -52)
-    place(b.use, f, 56, 0)
-    place(b.battery, f, 32, 52)
+    place(b.swap)
+    place(b.use)
+    place(b.battery)
     P = { frame = f, use = b.use, swap = b.swap, battery = b.battery }
     P.cd = CreateFrame("Cooldown", nil, b.use, "CooldownFrameTemplate")
     P.cd:SetAllPoints(b.use.icon)
@@ -237,15 +235,12 @@ function Frame.Create()
     over:SetFrameLevel(P.cd:GetFrameLevel() + 1)
     P.countdown = text(over, 22, "CENTER", b.use, 0, 0)
     P.count = text(b.battery, 12, "BOTTOMRIGHT", b.battery, -2, 2)
-    -- charges: a tab hanging from the icon (its art is 64x16 per 64-unit icon) with three set-in slots, or three pips
-    local size = b.use:GetWidth()
-    local k = size / 64
-    P.chargeTab = art(f, "ARTWORK", 0, size, size / 4, "TOP", b.use, "BOTTOM", 0, 1) -- tucked 1 px under the icon
+    -- charges: a tab hanging from the Use icon with three set-in slots, or three pips (placed by applyLayout)
+    P.chargeTab = f:CreateTexture(nil, "ARTWORK", nil, 0)
     P.bars, P.dots = {}, {}
     for i = 1, 3 do
-        local x = (11 + (i - 1) * 14.67) * k
-        P.bars[i] = art(f, "ARTWORK", 1, 12.67 * k, 6.33 * k, "TOPLEFT", b.use, "BOTTOMLEFT", x, 1 - 4.6 * k)
-        P.dots[i] = art(f, "ARTWORK", 0, 13, 13, "TOP", b.use, "BOTTOM", (i - 2) * 16, -4)
+        P.bars[i] = f:CreateTexture(nil, "ARTWORK", nil, 1)
+        P.dots[i] = f:CreateTexture(nil, "ARTWORK", nil, 0)
     end
     P.pips = P.bars
     P.useBorder = newBorder(f, b.use, 56)
@@ -309,6 +304,10 @@ function Frame.Refresh()
     local n = Items.BatteryCount()
     P.battery.icon:SetTexture(style == "game" and (Items.Icon(BATTERY) or FALLBACK_ICON)
         or Icons.Texture(style, "battery"))
+    local l, r = ns.Logic.texCoord(style, db.zoom)
+    P.use.icon:SetTexCoord(l, r, l, r)
+    P.swap.icon:SetTexCoord(l, r, l, r)
+    P.battery.icon:SetTexCoord(l, r, l, r)
     P.swap.icon:SetDesaturated(left > 0)
     P.battery.icon:SetDesaturated(n == 0)
     if n ~= lastCount then lastCount = n; P.count:SetText(tostring(n)) end
@@ -359,24 +358,55 @@ function Frame.Refresh()
     end
 end
 
--- Hidden while you own no Pummeler (not equipped, not in the bags), unless unlocked for placing. The frame is
--- protected: decided when it runs, out of combat.
+-- Hidden while you own no Pummeler (not equipped, not in the bags) or Show in rules out where you are, unless
+-- unlocked for placing. The frame is protected: decided when it runs, out of combat.
 -- Also gone with all three buttons hidden (the /click macros and the alert icons still work).
 local function applyShown()
     local db, id = ns.db, ns.db.swapItem
     local any = db.showSwap or db.showUse or db.showBattery
-    P.frame:SetShown(any and (not db.locked or ns.Items.MainHand() == id or ns.Items.InBags(id)))
+    local owns = ns.Items.MainHand() == id or ns.Items.InBags(id)
+    P.frame:SetShown(any and (not db.locked or (owns and ns.state.here)))
 end
 
 local ALIGN = { top = "TOP", middle = "CENTER", bottom = "BOTTOM" } -- side icons: Use icon top/middle/bottom
 
+local KEYS = { "swap", "use", "battery" }
+
+-- the charge tab (its art is 64x16 per 64-unit icon) and pips (13 px at the default 56) follow the Use icon's size
+local function placeCharges(size)
+    local k, d = size / 64, size / 56
+    P.chargeTab:SetSize(size, size / 4)
+    P.chargeTab:ClearAllPoints()
+    P.chargeTab:SetPoint("TOP", P.use, "BOTTOM", 0, 1) -- tucked 1 px under the icon
+    for i = 1, 3 do
+        local bar, dot = P.bars[i], P.dots[i]
+        bar:SetSize(12.67 * k, 6.33 * k)
+        bar:ClearAllPoints()
+        bar:SetPoint("TOPLEFT", P.use, "BOTTOMLEFT", (11 + (i - 1) * 14.67) * k, 1 - 4.6 * k)
+        dot:SetSize(13 * d, 13 * d)
+        dot:ClearAllPoints()
+        dot:SetPoint("TOP", P.use, "BOTTOM", (i - 2) * 16 * d, -4 * d)
+    end
+end
+
 local function applyLayout()
     local db, f = ns.db, P.frame
     local edge = ALIGN[db.sideAlign]
-    P.swap:ClearAllPoints()
-    P.swap:SetPoint(edge, P.use, edge, -52, 0)
-    P.battery:ClearAllPoints()
-    P.battery:SetPoint(edge, P.use, edge, 52, 0)
+    local slots = ns.Logic.slots(db.middle, db.bigSize, db.smallSize, db.spacing)
+    local mid = P[db.middle]
+    -- clear all three first: a button may be about to anchor to one that is still anchored to it
+    for _, key in ipairs(KEYS) do P[key]:ClearAllPoints() end
+    mid:SetPoint("CENTER", f, "CENTER", 0, 0)
+    for _, key in ipairs(KEYS) do
+        local btn, s = P[key], slots[key]
+        btn:SetSize(s.size, s.size)
+        if btn ~= mid then btn:SetPoint(edge, mid, edge, s.x, 0) end
+        sizeBorder(P[key .. "Border"], s.size)
+    end
+    f:SetSize(db.bigSize + 2 * (db.spacing + db.smallSize) + 24, db.bigSize + 40) -- 160x96 at the defaults
+    placeCharges(slots.use.size)
+    P.countdown:SetFont(FONT, math.floor(22 * slots.use.size / 56 + 0.5), "OUTLINE")
+    P.count:SetFont(FONT, math.floor(12 * slots.battery.size / 32 + 0.5), "OUTLINE")
     f:SetScale(db.scale)
     f:SetAlpha(db.alpha)
     f:ClearAllPoints()

@@ -17,6 +17,8 @@ local function setup()
     ns.state.onSwapIn, ns.state.usedAt, ns.state.usedSinceEquip = false, nil, false
     ns.state.charges, ns.state.back, ns.state.boss, ns.state.combat = nil, {}, nil, true
     ns.db = ns.LoadDB(nil)
+    StubGame.raid, StubGame.group, StubGame.instance = false, false, "none"
+    ns.state.here, ns.state.alertTestUntil = true, nil
     hub:Fire("ADDON_LOADED", "Other")
     P = ns.Frame.Create()
     ns.Frame.ApplyLayout()
@@ -479,3 +481,96 @@ describe("use cooldown swipe", function()
         assert.same({ 50, 180 }, P.cd.cd)
     end)
 end)
+
+describe("button layout options", function()
+    before_each(setup)
+    it("the defaults give today's frame: 160x96, 56/32 buttons, side icons 52 px out", function()
+        assert.equal(160, P.frame.w)
+        assert.equal(96, P.frame.h)
+        assert.equal(56, P.use.w)
+        assert.equal(32, P.swap.w)
+        assert.same({ "CENTER", P.frame, "CENTER", 0, 0 }, P.use.point)
+        assert.equal(22, P.countdown.fontSize)
+        assert.equal(12, P.count.fontSize)
+        assert.equal(13, P.dots[1].w)
+    end)
+    it("Swap in the middle: Swap is big and centred, Use small on the left with its charges and countdown", function()
+        ns.db.middle, ns.db.bigSize, ns.db.smallSize, ns.db.spacing = "swap", 64, 40, 4
+        ns.Frame.ApplyLayout()
+        assert.same({ "CENTER", P.frame, "CENTER", 0, 0 }, P.swap.point)
+        assert.same({ "CENTER", P.swap, "CENTER", -56, 0 }, P.use.point)
+        assert.same({ "CENTER", P.swap, "CENTER", 56, 0 }, P.battery.point)
+        assert.equal(64, P.swap.w)
+        assert.equal(40, P.use.w)
+        assert.equal(64 * 1.4, P.swapBorder.w)
+        assert.equal(40 * 1.4, P.useBorder.w)
+        assert.equal(40, P.chargeTab.w)
+        assert.same({ "TOP", P.use, "BOTTOM", 0, 1 }, P.chargeTab.point)
+        assert.equal(16, P.countdown.fontSize)
+        assert.equal(64 + 2 * (4 + 40) + 24, P.frame.w)
+        assert.equal(64 + 40, P.frame.h)
+    end)
+    it("Icon zoom crops the Game icons on the frame and the alerts; drawn styles stay whole", function()
+        ns.db.style, ns.db.zoom = "game", 10
+        ns.Frame.Refresh()
+        assert.same({ 0.1, 0.9, 0.1, 0.9 }, P.use.icon.coord)
+        assert.same({ 0.1, 0.9, 0.1, 0.9 }, P.battery.icon.coord)
+        ns.Frame.TestAlert()
+        assert.same({ 0.1, 0.9, 0.1, 0.9 }, _G.MCPPalAlert.icon.coord)
+        ns.db.style = "engraved"
+        ns.Frame.Refresh()
+        assert.same({ 0, 1, 0, 1 }, P.swap.icon.coord)
+        assert.same({ 0, 1, 0, 1 }, _G.MCPPalBatteryAlert.icon.coord)
+    end)
+end)
+
+describe("Show in", function()
+    before_each(setup)
+    it("Raid only hides the frame outside a raid and shows it in one; battlegrounds stay hidden", function()
+        StubGame.counts[PUMMELER] = 1
+        ns.db.showIn = "raid"
+        hub:Fire("BAG_UPDATE_DELAYED")
+        assert.is_false(P.frame.shown)
+        StubGame.raid, StubGame.instance = true, "raid"
+        hub:Fire("GROUP_ROSTER_UPDATE")
+        assert.is_true(P.frame.shown)
+        StubGame.instance = "pvp"
+        hub:Fire("ZONE_CHANGED_NEW_AREA")
+        assert.is_false(P.frame.shown)
+    end)
+    it("unlocked shows anywhere, so it can be placed", function()
+        ns.db.showIn, ns.db.locked = "group", false
+        hub:Fire("BAG_UPDATE_DELAYED")
+        assert.is_true(P.frame.shown)
+    end)
+    it("hides the alert icons too; the alert test still shows them", function()
+        ns.db.showIn = "group"
+        ns.state.onSwapIn, ns.state.charges, ns.state.usedSinceEquip = true, 0, true
+        hub:Fire("GROUP_ROSTER_UPDATE")
+        assert.is_false(ns.state.here)
+        assert.is_false(_G.MCPPalAlert.shown)
+        assert.is_false(_G.MCPPalBatteryAlert.shown)
+        ns.Frame.TestAlert()
+        assert.is_true(_G.MCPPalAlert.shown)
+    end)
+    it("a group change in combat applies when combat ends", function()
+        StubGame.counts[PUMMELER] = 1
+        ns.db.showIn = "group"
+        hub:Fire("BAG_UPDATE_DELAYED")
+        assert.is_false(P.frame.shown)
+        StubGame.inCombat, StubGame.group = true, true
+        hub:Fire("GROUP_ROSTER_UPDATE")
+        assert.is_false(P.frame.shown)
+        StubGame.inCombat = false
+        hub:Fire("PLAYER_REGEN_ENABLED")
+        assert.is_true(P.frame.shown)
+        assert.same({}, StubGame.errors)
+    end)
+    it("a secret read keeps the last answer", function()
+        ns.db.showIn = "group"
+        StubGame.group = SECRET
+        hub:Fire("GROUP_ROSTER_UPDATE")
+        assert.is_true(ns.state.here)
+    end)
+end)
+

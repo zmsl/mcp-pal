@@ -29,6 +29,15 @@ describe("LoadDB", function()
         assert.equal("middle", ns.LoadDB(nil).sideAlign)
         assert.equal("middle", ns.LoadDB({ sideAlign = "left" }).sideAlign)
         assert.equal("bottom", ns.LoadDB({ sideAlign = "bottom" }).sideAlign)
+        local d = ns.LoadDB(nil)
+        assert.same({ "use", 56, 32, 8, 0, "anywhere" },
+            { d.middle, d.bigSize, d.smallSize, d.spacing, d.zoom, d.showIn })
+        local bad = ns.LoadDB({ middle = "battery", bigSize = 500, smallSize = 1, spacing = "x", zoom = 12.6,
+            showIn = "bg" })
+        assert.same({ "use", 96, 20, 8, 13, "anywhere" },
+            { bad.middle, bad.bigSize, bad.smallSize, bad.spacing, bad.zoom, bad.showIn })
+        assert.equal("swap", ns.LoadDB({ middle = "swap" }).middle)
+        assert.equal("raid", ns.LoadDB({ showIn = "raid" }).showIn)
     end)
     it("returns the saved table itself", function()
         local saved = { style = "badge" }

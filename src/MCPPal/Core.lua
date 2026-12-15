@@ -12,13 +12,18 @@ ns.DEFAULTS = {
     showSwap = true, showUse = true, showBattery = true,
     -- minimap button: on/off, and its angle around the minimap (degrees; 225 = lower left)
     minimap = true, minimapAngle = 225,
+    -- the middle button (use or swap), button sizes and spacing in px, Game icon zoom in %, where to show
+    middle = "use", bigSize = 56, smallSize = 32, spacing = 8, zoom = 0, showIn = "anywhere",
     swapItem = 9449, defaultItem = nil, chargeStyle = "bar", point = { "CENTER", "CENTER", 0, -180 },
 }
 
 ns.state = { onSwapIn = false, usedAt = nil, usedSinceEquip = false, charges = nil, back = {}, boss = nil,
-    combat = false, alertTestUntil = nil }
+    combat = false, alertTestUntil = nil, here = true }
 
 local STYLES = { game = true, plain = true, gilded = true, engraved = true, badge = true }
+
+-- whole-number options and their ranges: button sizes and spacing (px), icon zoom (%)
+local RANGES = { bigSize = { 32, 96 }, smallSize = { 20, 64 }, spacing = { 0, 24 }, zoom = { 0, 30 } }
 
 local function positiveInt(v) return type(v) == "number" and v > 0 and v == math.floor(v) end
 
@@ -32,6 +37,12 @@ function ns.LoadDB(saved)
     if not STYLES[db.style] then db.style = "engraved" end
     if db.chargeStyle ~= "pips" then db.chargeStyle = "bar" end
     if db.sideAlign ~= "top" and db.sideAlign ~= "bottom" then db.sideAlign = "middle" end
+    if db.middle ~= "swap" then db.middle = "use" end
+    if db.showIn ~= "group" and db.showIn ~= "raid" then db.showIn = "anywhere" end
+    for k, r in pairs(RANGES) do
+        if type(db[k]) ~= "number" then db[k] = ns.DEFAULTS[k] end
+        db[k] = math.min(r[2], math.max(r[1], math.floor(db[k] + 0.5)))
+    end
     if type(db.scale) ~= "number" then db.scale = 1 end
     db.scale = math.min(2, math.max(0.5, db.scale))
     if type(db.minimapAngle) ~= "number" then db.minimapAngle = ns.DEFAULTS.minimapAngle end
@@ -103,9 +114,19 @@ ns.On("ADDON_LOADED", function(name)
     ns.db = MCPPalDB
 end)
 
+-- Whether Show in lets the frame and the alerts show where you are now (ns.state.here).
+function ns.UpdateHere()
+    if not ns.db then return end
+    local _, kind = IsInInstance()
+    local raid, group = IsInRaid(), IsInGroup()
+    if issecretvalue(kind) or issecretvalue(raid) or issecretvalue(group) then return end -- keep the last answer
+    ns.state.here = ns.Logic.showHere(ns.db.showIn, raid, group, kind)
+end
+
 -- The frame's life: built at login, refreshed on anything that can change the weapon, charges or boss state.
 local function refreshAll()
     if not ns.Frame then return end
+    ns.UpdateHere()
     ns.Items.Refresh()
     ns.Buttons.Sync()
     ns.Frame.Refresh()
@@ -136,3 +157,12 @@ for _, e in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "ENCOUNTE
     "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD" }) do
     ns.On(e, refreshAll)
 end
+-- group and zone changes only move Show in: no item reads (the roster event fires often in a raid)
+local function hereChanged()
+    if not ns.Frame then return end
+    ns.UpdateHere()
+    ns.Frame.Refresh()
+    ns.Frame.ApplyShown()
+end
+ns.On("GROUP_ROSTER_UPDATE", hereChanged)
+ns.On("ZONE_CHANGED_NEW_AREA", hereChanged)

@@ -83,3 +83,27 @@ function Logic.borders(s)
     local swapGlow = allowed and ((not s.onSwapIn and has) or (s.onSwapIn and s.usedSinceEquip and s.left <= 0))
     return useGlow and true or false, swapGlow and true or false
 end
+
+-- Button slots: each button's size and its centre's x offset from the middle button. The middle button is Use
+-- or Swap; the other of the two sits left, Battery right.
+function Logic.slots(middle, big, small, gap)
+    local side = big / 2 + gap + small / 2
+    local left = middle == "swap" and "use" or "swap"
+    return { [middle] = { size = big, x = 0 }, [left] = { size = small, x = -side },
+        battery = { size = small, x = side } }
+end
+
+-- Icon zoom: crop zoom% off each edge of the Game style's icons (the item icons' own grey edge). The drawn
+-- styles have their frame in the art, so they keep it whole.
+function Logic.texCoord(style, zoom)
+    local z = style == "game" and zoom / 100 or 0
+    return z, 1 - z
+end
+
+-- Show in: anywhere; "group", a party or raid; "raid", a raid group. A battleground or arena never counts.
+function Logic.showHere(showIn, inRaid, inGroup, instanceType)
+    if showIn == "anywhere" then return true end
+    if instanceType == "pvp" or instanceType == "arena" then return false end
+    if showIn == "raid" then return inRaid == true end
+    return inGroup == true
+end
