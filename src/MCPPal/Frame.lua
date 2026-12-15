@@ -403,7 +403,9 @@ local function applyLayout()
         if btn ~= mid then btn:SetPoint(edge, mid, edge, s.x, 0) end
         sizeBorder(P[key .. "Border"], s.size)
     end
-    f:SetSize(db.bigSize + 2 * (db.spacing + db.smallSize) + 24, db.bigSize + 40) -- 160x96 at the defaults
+    local w = db.bigSize + 2 * (db.spacing + db.smallSize) + 24
+    f:SetSize(w, math.max(db.bigSize, db.smallSize) + 40) -- 160x96 at the defaults
+    P.tab:SetWidth(math.min(130, w)) -- the drag tab never hangs past the frame
     placeCharges(slots.use.size)
     P.countdown:SetFont(FONT, math.floor(22 * slots.use.size / 56 + 0.5), "OUTLINE")
     P.count:SetFont(FONT, math.floor(12 * slots.battery.size / 32 + 0.5), "OUTLINE")

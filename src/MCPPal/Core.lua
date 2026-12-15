@@ -117,6 +117,7 @@ end)
 -- Whether Show in lets the frame and the alerts show where you are now (ns.state.here).
 function ns.UpdateHere()
     if not ns.db then return end
+    if ns.db.showIn == "anywhere" then ns.state.here = true; return end -- needs no reads, so no secret can block it
     local _, kind = IsInInstance()
     local raid, group = IsInRaid(), IsInGroup()
     if issecretvalue(kind) or issecretvalue(raid) or issecretvalue(group) then return end -- keep the last answer
@@ -157,7 +158,8 @@ for _, e in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "ENCOUNTE
     "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD" }) do
     ns.On(e, refreshAll)
 end
--- group and zone changes only move Show in: no item reads (the roster event fires often in a raid)
+-- group and zone changes only move Show in: no tooltip or button sync, as refreshAll does (the roster event fires
+-- often in a raid); Frame.Refresh re-applies the alerts
 local function hereChanged()
     if not ns.Frame then return end
     ns.UpdateHere()

@@ -8,7 +8,9 @@ end
 
 local syncs
 local function has(t, v) for _, x in ipairs(t) do if x == v then return true end end end
+local applyShown = ns.Frame.ApplyShown
 local function setup()
+    ns.Frame.ApplyShown = applyShown
     StubGame.inCombat, StubGame.cursor, StubGame.openedCategory = false, nil, nil
     ns.db = ns.LoadDB(nil)
     syncs = 0

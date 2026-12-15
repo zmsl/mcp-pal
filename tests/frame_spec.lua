@@ -509,6 +509,10 @@ describe("button layout options", function()
         assert.equal(16, P.countdown.fontSize)
         assert.equal(64 + 2 * (4 + 40) + 24, P.frame.w)
         assert.equal(64 + 40, P.frame.h)
+        ns.db.middle, ns.db.bigSize, ns.db.smallSize, ns.db.spacing = "use", 32, 64, 0
+        ns.Frame.ApplyLayout()
+        assert.equal(64 + 40, P.frame.h) -- side buttons bigger than the middle one still fit
+        assert.equal(32 + 2 * 64 + 24, P.frame.w)
     end)
     it("Icon zoom crops the Game icons on the frame and the alerts; drawn styles stay whole", function()
         ns.db.style, ns.db.zoom = "game", 10
@@ -553,7 +557,7 @@ describe("Show in", function()
         ns.Frame.TestAlert()
         assert.is_true(_G.MCPPalAlert.shown)
     end)
-    it("a group change in combat applies when combat ends", function()
+    it("a group change in combat leaves the frame alone until combat ends", function()
         StubGame.counts[PUMMELER] = 1
         ns.db.showIn = "group"
         hub:Fire("BAG_UPDATE_DELAYED")
@@ -566,9 +570,13 @@ describe("Show in", function()
         assert.is_true(P.frame.shown)
         assert.same({}, StubGame.errors)
     end)
-    it("a secret read keeps the last answer", function()
+    it("a secret read keeps the last answer; Anywhere needs no read", function()
         ns.db.showIn = "group"
         StubGame.group = SECRET
+        hub:Fire("GROUP_ROSTER_UPDATE")
+        assert.is_true(ns.state.here)
+        ns.state.here = false
+        ns.db.showIn = "anywhere"
         hub:Fire("GROUP_ROSTER_UPDATE")
         assert.is_true(ns.state.here)
     end)
