@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## v1.1.0
+
+## New in 1.1.0
+
+- **Your layout** (Options → Buttons):
+  - **Middle button:** put Use or Swap in the big middle slot. The other one sits left, Battery right. The Pummeler's charges, cooldown and countdown stay on Use wherever it sits.
+  - **Middle size**, **Side size** and **Spacing** sliders.
+  - **Side icons** (Top / Middle / Bottom) has moved here from Look.
+- **Show in** (Options → Visibility): Anywhere, Party or raid, or Raid only.
+  - The last two never show in battlegrounds or arenas, and they hide the alert icons too.
+  - Unlock the frame to see it anywhere while you place it.
+- **Icon zoom** (Options → Look): crops the grey edge off the Game style's item icons. The alert icons follow it.
+- `/mcppal status` now also prints your layout and visibility settings.
+
+With the default settings, the frame looks exactly as it did in 1.0.4.
+
+Thanks to SuperWog for the ideas.
+
 ## v1.0.4
 
 - **Alert icons:** two big, movable icons of their own, drawn in your icon style.
