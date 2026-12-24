@@ -14,13 +14,22 @@ ns.DEFAULTS = {
     minimap = true, minimapAngle = 225,
     -- the middle button (use or swap), button sizes and spacing in px, Game icon zoom in %, where to show
     middle = "use", bigSize = 56, smallSize = 32, spacing = 8, zoom = 0, showIn = "anywhere",
+    -- sounds: on/off, the heads-up chime before the haste ends, the swap sound (Sound.LIST)
+    sound = true, warnSound = true, soundChoice = "klaxon",
+    -- alert text: on/off, the haste countdown in it, size, saved position (starts above the alert icons)
+    swapText = true, textCountdown = true, textScale = 1, textPoint = { "CENTER", "CENTER", 0, 190 },
     swapItem = 9449, defaultItem = nil, chargeStyle = "bar", point = { "CENTER", "CENTER", 0, -180 },
 }
 
 ns.state = { onSwapIn = false, usedAt = nil, usedSinceEquip = false, charges = nil, back = {}, boss = nil,
-    combat = false, alertTestUntil = nil, here = true }
+    combat = false, alertTestUntil = nil, here = true,
+    -- sounds: the use (usedAt) the chime last played for, and whether swap back was on at the last Refresh;
+    -- assumeOn: a use was counted while the main hand read was secret, so take the swap-in as equipped
+    warnedAt = nil, swapBackWas = false, assumeOn = false }
 
 local STYLES = { game = true, plain = true, gilded = true, engraved = true, badge = true }
+-- the swap sounds (their files are in Sound.LIST)
+local SOUNDS = { klaxon = true, airhorn = true, beeps = true, siren = true, sonar = true, raid = true }
 
 -- whole-number options and their ranges: button sizes and spacing (px), icon zoom (%)
 local RANGES = { bigSize = { 32, 96 }, smallSize = { 20, 64 }, spacing = { 0, 24 }, zoom = { 0, 30 } }
@@ -46,12 +55,13 @@ function ns.LoadDB(saved)
     if type(db.scale) ~= "number" then db.scale = 1 end
     db.scale = math.min(2, math.max(0.5, db.scale))
     if type(db.minimapAngle) ~= "number" then db.minimapAngle = ns.DEFAULTS.minimapAngle end
-    -- the alert icons' sizes (50%..300%) and saved positions
-    for _, k in ipairs({ "alertScale", "batteryAlertScale" }) do
+    if not SOUNDS[db.soundChoice] then db.soundChoice = ns.DEFAULTS.soundChoice end
+    -- the alert icons' and the alert text's sizes (50%..300%) and saved positions
+    for _, k in ipairs({ "alertScale", "batteryAlertScale", "textScale" }) do
         if type(db[k]) ~= "number" then db[k] = 1 end
         db[k] = math.min(3, math.max(0.5, db[k]))
     end
-    for _, k in ipairs({ "alertPoint", "batteryAlertPoint" }) do
+    for _, k in ipairs({ "alertPoint", "batteryAlertPoint", "textPoint" }) do
         if type(db[k]) ~= "table" or #db[k] ~= 4 then db[k] = { unpack(ns.DEFAULTS[k]) } end
     end
     if type(db.alpha) ~= "number" then db.alpha = 1 end

@@ -10,6 +10,7 @@ read_globals = {
     "C_InstanceEncounter", "GetTime", "SecureHandlerWrapScript", "geterrorhandler",
     "UIParent", "GameTooltip", "C_Timer", "Settings", "GetCursorInfo", "ClearCursor", "wipe",
     "Minimap", "GetCursorPosition", "SettingsPanel", "HideUIPanel", "IsInRaid", "IsInGroup", "IsInInstance",
+    "PlaySound", "PlaySoundFile", "SOUNDKIT", "GetCVarBool", "C_CVar",
 }
 
 files["tests/"] = {
@@ -20,5 +21,6 @@ files["tests/"] = {
         "GetInventoryItemID", "GetInventoryItemTexture", "GetInventoryItemCooldown", "C_TooltipInfo", "C_Container", "C_Item", "C_InstanceEncounter", "GetTime", "SecureHandlerWrapScript",
         "geterrorhandler", "UIParent", "GameTooltip", "C_Timer", "Settings", "GetCursorInfo", "ClearCursor", "SlashCmdList",
         "wipe", "Minimap", "GetCursorPosition", "SettingsPanel", "HideUIPanel", "IsInRaid", "IsInGroup", "IsInInstance",
+        "PlaySound", "PlaySoundFile", "SOUNDKIT", "GetCVarBool", "C_CVar",
     },
 }

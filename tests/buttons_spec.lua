@@ -59,6 +59,39 @@ describe("SWAP_SNIPPET", function()
     end)
 end)
 
+describe("cast on key down", function()
+    after_each(function() G.cvars = {} end)
+    it("a /click without its down argument is a press then: no toggle, no countdown", function()
+        G.cvars.ActionButtonUseKeyDown = true
+        local b = ns.Buttons.Create("p")
+        ns.Buttons.Sync()
+        local s, u = b.swap, b.use
+        assert.is_true(s:GetAttribute("mcp-keydown"))
+        s:SetAttribute("text-mcp", "A"); s:SetAttribute("text-back", "B")
+        snippet(s, nil)
+        assert.is_nil(s:GetAttribute("macrotext"))
+        ns.state.onSwapIn, ns.state.charges, G.now = true, 2, 100
+        u.hooks.PostClick(u, "LeftButton", nil)
+        assert.is_nil(ns.state.usedAt)
+    end)
+    it("\"LeftButton 0\" (down false) is a release: it toggles and counts", function()
+        G.cvars.ActionButtonUseKeyDown = true
+        local b = ns.Buttons.Create("p")
+        ns.Buttons.Sync()
+        b.swap:SetAttribute("text-mcp", "A"); b.swap:SetAttribute("text-back", "B")
+        snippet(b.swap, false)
+        assert.equal("A", b.swap:GetAttribute("macrotext"))
+        ns.state.onSwapIn, ns.state.charges, G.now = true, 2, 100
+        b.use.hooks.PostClick(b.use, "LeftButton", false)
+        assert.equal(100, ns.state.usedAt)
+    end)
+    it("cast on key up, down nil is a release", function()
+        assert.is_true(ns.Buttons.IsRelease(nil))
+        assert.is_true(ns.Buttons.IsRelease(false))
+        assert.is_false(ns.Buttons.IsRelease(true))
+    end)
+end)
+
 describe("Sync", function()
     it("sets equip texts from state", function()
         local s = ns.Buttons.Create("p").swap
@@ -210,6 +243,28 @@ describe("Use PostClick", function()
         u.hooks.PreClick(u, "LeftButton", false)
         u.hooks.PostClick(u, "LeftButton", false)
         assert.equal(100, ns.state.usedAt)
+    end)
+    it("counts in combat with the main hand read secret, taking the Pummeler as equipped", function()
+        local u = ns.Buttons.Create("p").use
+        G.inv, G.now, G.invCd = { [16] = SECRET }, 100, nil
+        u.hooks.PreClick(u, "LeftButton", false)
+        u.hooks.PostClick(u, "LeftButton", false)
+        assert.equal(100, ns.state.usedAt)
+        assert.is_true(ns.state.onSwapIn and ns.state.assumeOn)
+        G.inv = {}
+    end)
+    it("not the press that only equipped it: a fresh 30 s lockout, or a cooldown already running", function()
+        local u = ns.Buttons.Create("p").use
+        G.inv, G.now = { [16] = SECRET }, 100
+        for _, cd in ipairs({ { 100, 30, 1 }, { 60, 180, 1 } }) do
+            G.invCd = { [16] = cd }
+            u.hooks.PostClick(u, "LeftButton", false)
+            assert.is_nil(ns.state.usedAt)
+        end
+        G.invCd = { [16] = { 100, 180, 1 } } -- the 3 min cooldown this click started: it fired
+        u.hooks.PostClick(u, "LeftButton", false)
+        assert.equal(100, ns.state.usedAt)
+        G.inv, G.invCd = {}, nil
     end)
     it("refreshes the frame when present", function()
         local u, n = ns.Buttons.Create("p").use, 0

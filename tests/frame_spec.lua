@@ -390,7 +390,7 @@ describe("tooltips", function()
         ns.state.back = { main = 1234 }
         P.swap.scripts.OnEnter(P.swap)
         assert.same({ "Swap weapon", "Click: equip Manual Crowd Pummeler", "Next click: back to Old Staff",
-            "Macro: /click MCPPalSwap" }, GameTooltip.lines)
+            "Macro: /click MCPPalSwap LeftButton 0" }, GameTooltip.lines)
         assert.is_true(GameTooltip.shown)
     end)
     it("Swap on the Pummeler says click goes back", function()
@@ -399,13 +399,15 @@ describe("tooltips", function()
         P.swap.scripts.OnEnter(P.swap)
         P.swap:SetAttribute("mcp-on", nil)
         assert.same({ "Swap weapon", "Click: back to Old Staff", "Next click: equip Manual Crowd Pummeler",
-            "Macro: /click MCPPalSwap" }, GameTooltip.lines)
+            "Macro: /click MCPPalSwap LeftButton 0" }, GameTooltip.lines)
     end)
     it("Use and Battery show the item tooltip plus the macro", function()
         P.use.scripts.OnEnter(P.use)
-        assert.same({ "inv:16", "Macro: /click MCPPalUse" }, GameTooltip.lines)
+        assert.same({ "inv:16", "Click: use it and start the 30 s countdown (in combat too)",
+            "Macro: /click MCPPalUse LeftButton 0", "A /use macro instead? End it with /mcppal start" },
+            GameTooltip.lines)
         P.battery.scripts.OnEnter(P.battery)
-        assert.same({ "item:274048", "Macro: /click MCPPalBattery" }, GameTooltip.lines)
+        assert.same({ "item:274048", "Macro: /click MCPPalBattery LeftButton 0" }, GameTooltip.lines)
     end)
 end)
 

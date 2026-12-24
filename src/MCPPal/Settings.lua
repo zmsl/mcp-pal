@@ -31,6 +31,9 @@ end
 
 -- Layout (docs/design: one label column, one control column, sections with a gold header and a rule).
 local LX, CX, WIDTH = 16, 208, 600
+-- the width a wrapped hint is measured against: the control column of a panel narrower than WIDTH (the game's
+-- options canvas can be), so a hint never takes fewer rows than it shows; ~5.5 px per character at the hint font
+local HINT_WIDTH, HINT_CHAR = 330, 5.5
 local GREY, RULE = { 0.64, 0.66, 0.71 }, { 0.17, 0.19, 0.22 }
 local WHITE8 = "Interface\\Buttons\\WHITE8X8"
 local FLAT = { bgFile = WHITE8, edgeFile = WHITE8, edgeSize = 1 }
@@ -60,7 +63,18 @@ local function writer(c)
         t:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
         local sub = text(c, "Swap, use and recharge the Manual Crowd Pummeler.", LX, w.y - 30)
         sub:SetTextColor(GREY[1], GREY[2], GREY[3])
-        w.y = w.y - 64
+        w.y = w.y - 56
+    end
+
+    -- the one thing to know before the first fight, in gold across the full width under the title (wraps)
+    function w.note(str)
+        local fs = text(c, str, LX, w.y, "GameFontNormalSmall")
+        fs:SetPoint("TOPRIGHT", c, "TOPRIGHT", -LX, w.y)
+        fs:SetJustifyH("LEFT")
+        fs:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+        local lines = math.max(1, math.ceil(#str * HINT_CHAR / (HINT_WIDTH + CX - LX)))
+        w.y = w.y - (14 + 12 * lines)
+        return fs
     end
 
     function w.section(name)
@@ -196,20 +210,51 @@ local function writer(c)
         return buttons
     end
 
+    -- a macro in a dark chip; several lines (separated by \n) make a taller chip, one line per macro line.
+    -- The text is an edit box you can select and copy (click it: all selected, then Ctrl+C) but not change: any edit
+    -- puts the macro back.
     function w.code(label, macro)
-        local y = w.row(label, 28)
+        local _, breaks = macro:gsub("\n", "")
+        local h = 22 + breaks * 14
+        local y = w.row(label, h + 6)
         local chip = CreateFrame("Frame", nil, c, "BackdropTemplate")
         box(chip, { 0.06, 0.07, 0.08 }, RULE)
-        local fs = chip:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-        fs:SetPoint("LEFT", 8, 0)
-        fs:SetText(macro)
-        chip:SetSize(fs:GetStringWidth() + 16, 22)
+        local measure = chip:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall") -- sizes the chip
+        measure:SetText(macro)
+        measure:Hide()
+        local width = measure:GetStringWidth() + 12
+        local edit = CreateFrame("EditBox", nil, chip)
+        edit:SetFontObject("GameFontHighlightSmall")
+        edit:SetMultiLine(true)
+        edit:SetAutoFocus(false)
+        edit:SetSize(width, h - 6)
+        edit:SetPoint("TOPLEFT", 8, -5)
+        edit:SetText(macro)
+        edit:SetCursorPosition(0)
+        edit:SetScript("OnTextChanged", function(self, userInput)
+            if userInput then
+                self:SetText(macro)
+                self:HighlightText()
+            end
+        end)
+        edit:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+        edit:SetScript("OnEditFocusLost", function(self) self:HighlightText(0, 0) end)
+        edit:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+        chip:SetSize(width + 16, h)
         chip:SetPoint("TOPLEFT", CX, y - 3)
+        chip.edit = edit
+        return chip
     end
 
+    -- grey help text under a row: wraps inside the control column (anchored to both edges, so it follows the
+    -- panel's width) and takes as many rows as it needs
     function w.hint(str)
-        text(c, str, CX, w.y - 2, "GameFontDisableSmall")
-        w.y = w.y - 22
+        local fs = text(c, str, CX, w.y - 2, "GameFontDisableSmall")
+        fs:SetPoint("TOPRIGHT", c, "TOPRIGHT", -LX, w.y - 2)
+        fs:SetJustifyH("LEFT")
+        local lines = math.max(1, math.ceil(#str * HINT_CHAR / HINT_WIDTH))
+        w.y = w.y - (10 + 12 * lines)
+        return fs
     end
 
     function w.gap(px) w.y = w.y - px end
@@ -234,11 +279,15 @@ local function itemRow(w, c, key, label)
     edit:SetPoint("TOPLEFT", CX + 58, y - 12)
     edit:SetAutoFocus(false)
     edit:SetNumeric(false) -- numeric boxes drop bad text silently; we want the message
-    local name = text(c, "", CX + 140, y - 18)
-    name:SetTextColor(GREY[1], GREY[2], GREY[3])
     local clear = CreateFrame("Button", nil, c, "UIPanelButtonTemplate")
     clear:SetSize(24, 24)
-    clear:SetPoint("TOPLEFT", WIDTH - LX - 24, y - 12)
+    clear:SetPoint("TOPRIGHT", c, "TOPRIGHT", -LX, y - 12) -- on the right edge, whatever the panel's width
+    -- the item's name fills the space up to the clear button; a long name is cut, never runs under it
+    local name = text(c, "", CX + 140, y - 18)
+    name:SetPoint("RIGHT", clear, "LEFT", -8, 0)
+    name:SetJustifyH("LEFT")
+    name:SetWordWrap(false)
+    name:SetTextColor(GREY[1], GREY[2], GREY[3])
     clear:SetText("×")
     local err = text(c, "", CX + 52, y - 40, "GameFontRedSmall")
     local slot = { button = b, edit = edit, clear = clear, err = err, name = name }
@@ -290,9 +339,14 @@ local function build()
     scroll:SetPoint("BOTTOMRIGHT", -28, 4)
     local c = CreateFrame("Frame", nil, scroll)
     scroll:SetScrollChild(c)
+    -- the content is as wide as the panel shows it, so right-anchored text and buttons stay inside it
+    scroll:SetScript("OnSizeChanged", function(_, width) if width and width > 0 then c:SetWidth(width) end end)
     local w = writer(c)
 
     w.title()
+    Settings_.note = w.note("In combat, the 30 s countdown, alerts and sounds start only from a use MCP Pal can see: "
+        .. "the Use button, or a macro with /click MCPPalUse LeftButton 0. A /use macro? End it with /mcppal start. "
+        .. "Copy the macros at the bottom.")
     w.section("Frame")
     local lock = w.check("Lock position", "locked", layout)
     local scale = w.slider("Scale", "MCPPalScale", 50, 200, function(v) ns.db.scale = v; layout() end)
@@ -359,8 +413,31 @@ local function build()
     local battery = w.check("Out-of-charges alert", "batteryAlert", refresh)
     local batterySize = w.slider("Out-of-charges size", "MCPPalBatteryAlertScale", 50, 300,
         function(v) ns.db.batteryAlertScale = v; layout() end)
+    local swapText = w.check("Alert text", "swapText", refresh)
+    local textCountdown = w.check("Countdown in the text", "textCountdown", refresh)
+    local textSize = w.slider("Text size", "MCPPalTextScale", 50, 300,
+        function(v) ns.db.textScale = v; layout() end)
+    local sound = w.check("Sounds", "sound", refresh)
+    local warnSound = w.check("Chime 3 s before the end", "warnSound", refresh)
+    local soundRows = {}
+    local function pickSound(k)
+        ns.db.soundChoice = k
+        ns.Sound.PlaySwap(k)
+        for _, row in ipairs(soundRows) do row.paint() end
+    end
+    local function currentSound() return ns.db.soundChoice end
+    for r = 0, 1 do -- six sounds, three to a row
+        local opts = {}
+        for i = 1, 3 do
+            local s = ns.Sound.LIST[r * 3 + i]
+            opts[i] = { s[1], s[2] }
+        end
+        soundRows[r + 1] = w.choice(r == 0 and "Swap sound" or "", opts, currentSound, pickSound, 80)
+    end
     w.button("Test", "Test alerts", function() ns.Frame.TestAlert() end)
 
+    Settings_.swapText, Settings_.textCountdown, Settings_.textSize = swapText, textCountdown, textSize
+    Settings_.sound, Settings_.warnSound, Settings_.soundRows = sound, warnSound, soundRows
     Settings_.scale, Settings_.opacity, Settings_.cdNumbers = scale, opacity, cdNumbers
     Settings_.styleTiles, Settings_.chargeTiles, Settings_.sideChoice = styles, charges, sides
     Settings_.minimap, Settings_.warn, Settings_.warnSize, Settings_.batteryAlert = minimap, warn, warnSize, battery
@@ -376,9 +453,20 @@ local function build()
 
     w.gap(16)
     w.section("Macros for your bars")
-    w.code("Use", "/click MCPPalUse")
-    w.code("Swap", "/click MCPPalSwap")
-    w.code("Battery", "/click MCPPalBattery")
+    w.hint("Click a macro to select it, then Ctrl+C to copy. Keep \"LeftButton 0\": without it a keybind can't "
+        .. "press the button when you cast on key down.")
+    local click = ns.Logic.clickMacro
+    Settings_.codes = {}
+    Settings_.codes.use = w.code("Use", click("MCPPalUse"))
+    w.hint("Uses the Pummeler and starts the countdown, in combat too.")
+    Settings_.codes.swap = w.code("Swap", click("MCPPalSwap"))
+    Settings_.codes.battery = w.code("Battery", click("MCPPalBattery"))
+    Settings_.codes.start = w.code("Own /use macro", "/mcppal start")
+    w.hint("Using /use, or the item on your bar? In combat MCP Pal can't see that use, so nothing starts. "
+        .. "Add /mcppal start as the macro's last line. One key to equip the Pummeler and use it:")
+    Settings_.codes.oneKey = w.code("One key", "#showtooltip Manual Crowd Pummeler\n/equip Manual Crowd Pummeler\n"
+        .. "/use Manual Crowd Pummeler\n/mcppal start")
+    w.hint("First press equips the Pummeler, the next (after its 30 s equip lockout) uses it.")
     c:SetSize(WIDTH, -w.y + 16)
 
     -- re-read the db every time the panel opens
@@ -396,6 +484,12 @@ local function build()
         warnSize:SetValue(math.floor(ns.db.alertScale * 100 + 0.5))
         battery:SetChecked(ns.db.batteryAlert)
         batterySize:SetValue(math.floor(ns.db.batteryAlertScale * 100 + 0.5))
+        swapText:SetChecked(ns.db.swapText)
+        textCountdown:SetChecked(ns.db.textCountdown)
+        textSize:SetValue(math.floor(ns.db.textScale * 100 + 0.5))
+        sound:SetChecked(ns.db.sound)
+        warnSound:SetChecked(ns.db.warnSound)
+        for _, row in ipairs(soundRows) do row.paint() end
         scale:SetValue(math.floor(ns.db.scale * 100 + 0.5))
         opacity:SetValue(math.floor(ns.db.alpha * 100 + 0.5))
         bigSize:SetValue(ns.db.bigSize)
@@ -435,11 +529,21 @@ local function status()
     local db = ns.db
     ns.Print(("layout: middle %s, sizes %d/%d, spacing %d, zoom %d%%; show in %s (here %s)"):format(
         db.middle, db.bigSize, db.smallSize, db.spacing, db.zoom, db.showIn, tostring(st.here)))
+    ns.Print(("sounds %s (chime %s, %s), text %s (countdown %s), assumed equipped %s"):format(
+        tostring(db.sound), tostring(db.warnSound), db.soundChoice, tostring(db.swapText),
+        tostring(db.textCountdown), tostring(st.assumeOn)))
 end
 
 SlashCmdList["MCPPAL"] = function(msg)
     if type(msg) == "string" and msg:lower():match("^%s*status") then return status() end
     -- "/mcppal testwarn": same as the Test alerts button
     if type(msg) == "string" and msg:lower():match("^%s*testwarn") then return ns.Frame.TestAlert() end
+    -- "/mcppal start": the last line of your own Pummeler macro; "/mcppal testsound": the chime, then the swap sound
+    if type(msg) == "string" and msg:lower():match("^%s*start") then return ns.Sound.Start() end
+    if type(msg) == "string" and msg:lower():match("^%s*testsound") then
+        ns.Sound.PlayWarn()
+        C_Timer.After(1.5, function() ns.Sound.PlaySwap() end)
+        return
+    end
     Settings.OpenToCategory(Settings_.categoryID)
 end

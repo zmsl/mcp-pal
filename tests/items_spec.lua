@@ -200,3 +200,43 @@ describe("UseCooldown", function()
         assert.equal(120, ns.state.lastUseAt)
     end)
 end)
+
+describe("CountUse", function()
+    before_each(function()
+        G.afters, G.invCd, G.now = {}, nil, 100
+        ns.state.onSwapIn, ns.state.charges = true, 3
+    end)
+    local function later(t)
+        G.now = t
+        for _, a in ipairs(G.afters) do a.fn() end
+    end
+    it("keeps a use when the Pummeler went on its 3 min cooldown", function()
+        assert.is_true(I.CountUse())
+        assert.equal(I.VERIFY_AFTER, G.afters[1].delay)
+        G.invCd = { [16] = { 100, 180, 1 } }
+        later(100.6)
+        assert.equal(100, ns.state.usedAt)
+    end)
+    it("takes a use back when the Pummeler plainly never went on its cooldown", function()
+        ns.state.usedAt, ns.state.lastUseAt = 20, 20 -- an older use
+        assert.is_true(I.CountUse())
+        later(100.6) -- still no cooldown: the /use did nothing
+        assert.same({ 20, 20, false }, { ns.state.usedAt, ns.state.lastUseAt, ns.state.usedSinceEquip })
+        ns.state.usedAt, ns.state.usedSinceEquip = nil, false
+        assert.is_true(I.CountUse())
+        G.invCd = { [16] = { 70, 180, 1 } } -- an older cooldown, not this press
+        later(100.6)
+        assert.is_nil(ns.state.usedAt)
+    end)
+    it("keeps the use when the cooldown read is secret, or a newer use replaced it", function()
+        assert.is_true(I.CountUse())
+        G.invCd = { [16] = { SECRET, SECRET, 1 } }
+        later(100.6)
+        assert.equal(100, ns.state.usedAt)
+        G.invCd = nil
+        G.now = 130
+        I.MarkUsed()
+        later(130.6)
+        assert.equal(130, ns.state.usedAt)
+    end)
+end)

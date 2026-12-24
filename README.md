@@ -15,6 +15,10 @@ recharge it with a 9-60 Battery Pack, and swap back to your weapon. Every click 
   is over (or it is empty); Out of charges shows the battery when it needs recharging. They glow, ignore the
   glow's combat and boss options, and can each be turned off or resized. Unlock the frame to drag them;
   "Test alerts" (or `/mcppal testwarn`) shows both for 5 seconds.
+- **Sounds:** a chime 3 seconds before the Haste ends, then a loud swap sound when it does (Klaxon, Air horn,
+  Beeps, Siren, Sonar or the game's raid warning), on the Master channel so you hear it with effects turned down.
+- **Alert text:** a big movable line that counts the Haste down from "MCP 30" and then says SWAP WEAPON until you
+  swap. Each part can be turned off, and the text resized.
 - **Show only what you use:** hide any of the three buttons. With all three hidden the frame is gone, and the
   macros and alert icons still work.
 - **Your layout:** put Use or Swap in the big middle slot, size the middle and side buttons, set the spacing,
@@ -25,7 +29,17 @@ recharge it with a 9-60 Battery Pack, and swap back to your weapon. Every click 
 - **Minimap button:** left-click opens the options, right-click locks or unlocks, drag moves it.
 - **Counts every use:** a Use click during the equip lockout or cooldown starts no countdown, and a use from
   your own macro or keybind is counted when the charge drops.
-- **Macro friendly:** `/click MCPPalSwap`, `/click MCPPalUse`, `/click MCPPalBattery`.
+- **Macro friendly:** `/click MCPPalSwap LeftButton 0`, `/click MCPPalUse LeftButton 0`,
+  `/click MCPPalBattery LeftButton 0` (keep `LeftButton 0`: without it a keybind can't press the button when you
+  cast on key down). Copy them from the options. A macro of your own with `/use`? End it with `/mcppal start`.
+  One key to equip and use:
+
+  ```
+  #showtooltip Manual Crowd Pummeler
+  /equip Manual Crowd Pummeler
+  /use Manual Crowd Pummeler
+  /mcppal start
+  ```
 - **Five icon styles:** Game icons, Plain, Gilded, Engraved or Coloured badge. Weapon art follows your
   weapon's type.
 - **Settings** under Options → AddOns → MCP Pal, or type `/mcppal`:
@@ -34,6 +48,16 @@ recharge it with a 9-60 Battery Pack, and swap back to your weapon. Every click 
   - Pick the icon style and choose an animated or a steady glow.
   - Set the swap-in and default weapons by dragging an item into a slot or typing its item ID.
 - **Per character:** every character keeps its own weapons and settings.
+
+## How the countdown starts
+
+In combat the game hides the Pummeler's charges from addons, so MCP Pal starts the 30-second countdown, the alerts
+and the sounds only from a use it can see:
+
+- the **Use** button, or a macro with `/click MCPPalUse LeftButton 0`;
+- your **own `/use` macro** ending in `/mcppal start`.
+
+A use from your own macro without that line, or from the item dragged to your bar, is only counted out of combat.
 
 ## Requirements
 

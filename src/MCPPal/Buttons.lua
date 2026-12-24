@@ -5,9 +5,11 @@ local Buttons = {}
 ns.Buttons = Buttons
 
 -- Body of a restricted-environment OnClick pre-handler (self, button, down): only self:Get/SetAttribute.
--- Acts on the release only, the one event a useOnKeyDown-false button fires on and the only one /click sends.
+-- Acts on the release only, the one event a useOnKeyDown-false button fires on. A /click with no down argument
+-- comes as down nil, which the client reads as a press when you cast on key down ("mcp-keydown", set by Sync from
+-- the ActionButtonUseKeyDown CVar): the button does nothing then, so the toggle must not move either.
 Buttons.SWAP_SNIPPET = [[
-if down then return end
+if down or (down == nil and self:GetAttribute("mcp-keydown")) then return end
 if self:GetAttribute("mcp-on") then
     self:SetAttribute("macrotext", self:GetAttribute("text-back"))
     self:SetAttribute("mcp-on", nil)
@@ -28,22 +30,36 @@ local function make(name, parent, macro)
     return b
 end
 
--- With AnyUp+AnyDown a mouse click runs PostClick twice; only the release (down false/nil) counts.
+-- Whether you cast on key down (the ActionButtonUseKeyDown CVar, on by default). Newer clients keep the reader in
+-- C_CVar; with neither reader, take the default.
+function Buttons.KeyDown()
+    local read = (C_CVar and C_CVar.GetCVarBool) or GetCVarBool
+    if not read then return true end
+    local v = read("ActionButtonUseKeyDown")
+    if issecretvalue(v) then return true end
+    return v and true or false
+end
+
+-- The click the button acts on: the release. down nil (a /click without its down argument) is a release only
+-- when you cast on key up; cast on key down, the client takes it for a press and the button does nothing.
+function Buttons.IsRelease(down)
+    if down == nil then return not Buttons.KeyDown() end
+    return not down
+end
+
+-- With AnyUp+AnyDown a mouse click runs PostClick twice; only the release counts.
 local function hookOnce(b, fn)
     if b.mcpHooked then return end
     b.mcpHooked = true
     b:HookScript("PostClick", function(self, _, down)
-        if not down then fn(self) end
+        if Buttons.IsRelease(down) then fn(self) end
     end)
 end
 
 local function onUse(self)
-    local s = ns.state
     if self.mcpLocked then return end -- the click landed during the lockout: nothing was used
-    if ns.Logic.startsCountdown(s.onSwapIn, s.charges) then
-        ns.Items.MarkUsed()
-        if ns.Frame and ns.Frame.Refresh then ns.Frame.Refresh() end
-    end
+    -- Items.CountUse: the same rules as "/mcppal start", so the click counts in combat too
+    if ns.Items.CountUse() and ns.Frame and ns.Frame.Refresh then ns.Frame.Refresh() end
 end
 
 local function notInBags(id)
@@ -76,12 +92,13 @@ function Buttons.Create(parent)
     local swap = make("MCPPalSwap", parent)
     swap:SetAttribute("text-mcp", "")
     swap:SetAttribute("text-back", "")
+    swap:SetAttribute("mcp-keydown", Buttons.KeyDown() or nil)
     local header = CreateFrame("Frame", nil, nil, "SecureHandlerBaseTemplate")
     SecureHandlerWrapScript(swap, "OnClick", header, Buttons.SWAP_SNIPPET)
     local use = make("MCPPalUse", parent, "/use 16")
     -- before the macro runs: note whether the weapon could be used at all (read by onUse)
     use:HookScript("PreClick", function(self, _, down)
-        if not down then self.mcpLocked = ns.Items.SwapInLocked() end
+        if Buttons.IsRelease(down) then self.mcpLocked = ns.Items.SwapInLocked() end
     end)
     hookOnce(use, onUse)
     hookOnce(swap, onSwap)
@@ -95,6 +112,7 @@ local function doSync()
     swap:SetAttribute("text-mcp", ns.Logic.equipMacro(ns.db.swapItem))
     swap:SetAttribute("text-back", ns.Logic.backMacro(back.main or ns.db.defaultItem, back.main and back.off) or "")
     swap:SetAttribute("mcp-on", ns.state.onSwapIn or nil)
+    swap:SetAttribute("mcp-keydown", Buttons.KeyDown() or nil) -- the snippet reads it
 end
 
 function Buttons.Sync() ns.RunOutOfCombat("sync", doSync) end
