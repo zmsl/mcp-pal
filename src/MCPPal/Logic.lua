@@ -29,6 +29,10 @@ function Logic.weaponShape(itemID, classID, subclassID)
     return nil
 end
 
+-- A /click line for one of the buttons. "LeftButton 0" makes it a release: without it, a keybound macro clicks on
+-- key down when you cast on key down, and the buttons act on the release only, so nothing would happen.
+function Logic.clickMacro(name) return "/click " .. name .. " LeftButton 0" end
+
 function Logic.equipMacro(itemID) return "/equip item:" .. itemID end
 
 function Logic.backMacro(mainID, offID)
@@ -69,6 +73,27 @@ end
 -- equipped it, or it is empty. The swap-back alert icon shows on this, whatever the glow options say.
 function Logic.swapBack(s)
     return s.onSwapIn and s.left <= 0 and (s.usedSinceEquip or s.charges == 0) and true or false
+end
+
+-- The heads-up chime: once per use, when the haste has warnAt seconds or less left. warnedAt is the use (its
+-- usedAt) the chime last played for.
+function Logic.warnDue(left, warnAt, usedAt, warnedAt)
+    return usedAt ~= nil and usedAt ~= warnedAt and left > 0 and left <= warnAt
+end
+
+-- The swap sound: when swap back turns on at the end of a used Pummeler's haste. Not for an empty Pummeler that
+-- was never used since equipping (login, picking one up): that is a quiet alert, not a "swap now".
+function Logic.swapSoundDue(wasOn, isOn, usedSinceEquip)
+    return isOn and not wasOn and usedSinceEquip and true or false
+end
+
+-- The alert text: "SWAP WEAPON" on swap back, else the haste countdown while a use is running; nil shows nothing.
+function Logic.alertText(swapBack, countdown, s)
+    if swapBack then return "SWAP WEAPON" end
+    if countdown and s.onSwapIn and s.usedSinceEquip and s.left > 0 then
+        return ("MCP  %d"):format(math.ceil(s.left))
+    end
+    return nil
 end
 
 -- Battery: an empty Pummeler (equipped or in the bags) and a battery to put in it. Not gated by combat or boss.

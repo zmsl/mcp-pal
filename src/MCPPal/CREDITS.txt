@@ -6,3 +6,5 @@ Authors per icon:
   Lorc: batteries (battery), wizard-staff, spiked-mace, broadsword, battle-axe, plain-dagger, punch (fist), halberd (polearm)
 
 The icons were recoloured and framed in four treatments (plain, gilded, engraved, badge).
+
+Sounds in Media/sounds (klaxon, airhorn, beeps, siren, sonar) were synthesised for MCP Pal; same licence as the code.

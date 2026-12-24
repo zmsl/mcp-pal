@@ -78,6 +78,54 @@ function Items.MarkUsed()
     st.usedAt, st.lastUseAt, st.usedSinceEquip = now, now, true
 end
 
+-- Right after a /use of the main hand: true when the swap-in's own cooldown just started a use cooldown (it fired),
+-- false when the cooldown says it didn't (one already running, or a fresh 30 s equip lockout: the press equipped it),
+-- nil when it can't say (a secret read, or the client hasn't started a cooldown yet).
+function Items.JustUsed()
+    local start, dur = GetInventoryItemCooldown("player", 16)
+    if issecretvalue(start) or issecretvalue(dur) or type(dur) ~= "number" or dur <= 1.5 then return nil end
+    if GetTime() - start > 1 or dur < 60 then return false end
+    return true
+end
+
+-- A use of the main hand just happened (the Use button, or "/mcppal start" after your own /use): count it when it was
+-- the swap-in and it fired. True when it started the countdown. With the main hand read secret (combat), the swap-in
+-- is taken as equipped (state.assumeOn) until a plain read or a swap, unless its cooldown says the use did nothing.
+function Items.CountUse()
+    local st = ns.state
+    local raw = GetInventoryItemID("player", 16)
+    if issecretvalue(raw) then
+        if Items.JustUsed() == false then return false end
+        if not st.onSwapIn then setOnSwapIn(st, true) end
+        st.assumeOn = true
+    else
+        if not st.onSwapIn and raw == ns.db.swapItem then Items.Refresh() end -- the equip event may be late
+        if not ns.Logic.startsCountdown(st.onSwapIn, st.charges) then return false end
+        if Items.JustUsed() == false then return false end
+    end
+    local before = { st.usedAt, st.lastUseAt, st.usedSinceEquip }
+    Items.MarkUsed()
+    -- the client may not show the cooldown yet at the press: look again shortly, and take the use back if the
+    -- swap-in plainly didn't start its use cooldown (the /use did nothing), so no countdown, chime or alert follows
+    local usedAt = st.usedAt
+    C_Timer.After(Items.VERIFY_AFTER, function()
+        if st.usedAt ~= usedAt or Items.UseConfirmed(usedAt) ~= false then return end
+        st.usedAt, st.lastUseAt, st.usedSinceEquip = before[1], before[2], before[3]
+        if ns.Frame and ns.Frame.Refresh then ns.Frame.Refresh() end
+    end)
+    return true
+end
+
+Items.VERIFY_AFTER = 0.6 -- seconds after a counted use to check the game started the swap-in's cooldown
+
+-- A while after a use counted at usedAt: true when the swap-in's use cooldown started then, false when the read
+-- plainly shows it didn't (no cooldown, or only the equip lockout or an older one), nil when the read is secret.
+function Items.UseConfirmed(usedAt)
+    local start, dur = GetInventoryItemCooldown("player", 16)
+    if issecretvalue(start) or issecretvalue(dur) or type(dur) ~= "number" then return nil end
+    return dur >= 60 and math.abs(start - usedAt) <= 1.5
+end
+
 -- True while the equipped swap-in cannot be used (equip lockout or its 3 min cooldown): a Use click did nothing.
 function Items.SwapInLocked()
     if not ns.state.onSwapIn then return false end
@@ -104,12 +152,14 @@ function Items.Refresh()
     st.boss = Items.BossFight()
     if issecretvalue(raw) then -- Ruling J: follow the Swap button's own last toggle; charges unknown; back kept
         local swap = _G.MCPPalSwap
-        if swap then setOnSwapIn(st, swap:GetAttribute("mcp-on") == true) end
+        -- or a use counted on a secret read, which took the swap-in as equipped (state.assumeOn)
+        if swap then setOnSwapIn(st, st.assumeOn or swap:GetAttribute("mcp-on") == true) end
         st.charges = nil
         return
     end
     local main = raw
     local on = main == id
+    st.assumeOn = false -- a plain read: no need to assume
     setOnSwapIn(st, on)
     local before = st.charges -- charges before this read, to spot a use
     st.charges = Items.ReadCharges(id)

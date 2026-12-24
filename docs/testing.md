@@ -3,8 +3,8 @@
 Run with restrictions forced (the addon-restriction CVars on), on a character with a Manual Crowd Pummeler and a 9-60 Battery Pack.
 
 ## Buttons
-- [ ] Swap, Use and Battery: each by mouse and by `/click MCPPalSwap`, `/click MCPPalUse`, `/click MCPPalBattery`, out of combat and in combat.
-- [ ] Two `/click MCPPalSwap` presses go to the Pummeler and back.
+- [ ] Swap, Use and Battery: each by mouse and by `/click MCPPalSwap LeftButton 0`, `/click MCPPalUse LeftButton 0`, `/click MCPPalBattery LeftButton 0`, out of combat and in combat.
+- [ ] Two `/click MCPPalSwap LeftButton 0` presses go to the Pummeler and back.
 
 ## Swap
 - [ ] Log in with the Pummeler equipped and Default weapon empty: Swap says why it cannot go back. Then set a Default weapon and swap back.
@@ -47,6 +47,30 @@ Run with restrictions forced (the addon-restriction CVars on), on a character wi
 - [ ] Show Swap / Use / Battery: each hides its button (and its glow, and the charge bar with Use); all three hidden removes the frame; the `/click` macros still work.
 - [ ] Use click during the 30 s equip lockout: no countdown starts. Use from your own macro or keybind: countdown and swipe start when the charge drops.
 - [ ] Minimap button: shows the Pummeler; left-click opens/closes options; right-click toggles the lock; drag moves it around the edge and the place survives `/reload`; the Minimap button checkbox hides it.
+
+## Sounds, alert text, /mcppal start
+
+- [ ] Use the Pummeler: the ready-check chime at about 27 s, the chosen swap sound at 30 s, once each. With game sound
+  effects muted (Master up), both still play. Swap back before 30 s: no swap sound.
+- [ ] Equip an empty Pummeler without using it: the swap-back alert shows, no sound.
+- [ ] Sounds off: nothing plays. Chime off: only the swap sound. Each of the six swap sounds plays when clicked.
+- [ ] Alert text: "MCP 30" counting down, then "SWAP WEAPON" until you swap; Alert text and Countdown boxes; Text
+  size 50-300%; unlocked it shows faded with an outline to drag; `/reload` keeps its place; Reset position.
+- [ ] Show in Raid only, solo: no text, no sounds. Test alerts shows the text anywhere and plays the swap sound.
+- [ ] The example macro (`/equip`, `/use`, `/mcppal start`), in combat with restrictions forced: first press equips,
+  no countdown; after the 30 s lockout the next press uses it, countdown + text + sounds; at 30 s the alert, text and
+  sound; swap back clears them. Pressed during the lockout or the 3 min cooldown: no countdown (or one that vanishes
+  within a second).
+- [ ] Cast on key down (ActionButtonUseKeyDown 1, the default): keybound `/click MCPPalUse LeftButton 0`, Swap and
+  Battery each fire, with the buttons shown and hidden. A bare `/click MCPPalUse`: nothing fires and no countdown
+  starts; a bare `/click MCPPalSwap`: nothing, and the next `LeftButton 0` click still goes the right way.
+- [ ] Cast on key up (`/console ActionButtonUseKeyDown 0`): bare and `LeftButton 0` clicks both fire.
+- [ ] Options macros: click one, it is all selected; Ctrl+C copies it; typing or deleting puts it back.
+- [ ] Known: `/equip Manual Crowd Pummeler` and `/click MCPPalUse LeftButton 0` in one macro (either order, or the
+  equip behind `[noequipped:Two-Handed Maces]`) does not fire the Pummeler, while the click alone does. Cause unknown.
+- [ ] Options panel at default and narrow sizes: every hint wraps inside the panel; the example macro shows on four
+  lines; a long weapon name is cut before the × button.
+- [ ] `/mcppal status` fourth line shows sounds, text and "assumed equipped".
 
 ## Layout, zoom, visibility (1.1)
 

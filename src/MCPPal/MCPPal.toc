@@ -12,5 +12,6 @@ Items.lua
 Icons.lua
 Buttons.lua
 Frame.lua
+Sound.lua
 Settings.lua
 Minimap.lua

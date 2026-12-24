@@ -92,7 +92,7 @@ local function swapTip()
         GameTooltip:AddLine("Click: equip " .. swapIn, 1, 1, 1)
         if back then GameTooltip:AddLine("Next click: back to " .. back, 1, 1, 1) end
     end
-    GameTooltip:AddLine("Macro: /click MCPPalSwap", 0.6, 0.64, 0.7)
+    GameTooltip:AddLine("Macro: " .. ns.Logic.clickMacro("MCPPalSwap"), 0.6, 0.64, 0.7)
 end
 
 -- sizes and places are set by applyLayout, from the options
@@ -203,6 +203,7 @@ end
 -- /mcppal testwarn: show both alerts for 5 s
 function Frame.TestAlert()
     ns.state.alertTestUntil = GetTime() + 5
+    if ns.Sound and ns.db.sound then ns.Sound.PlaySwap() end -- the test plays the swap sound too
     Frame.Refresh()
     C_Timer.After(5.1, Frame.Refresh)
 end
@@ -278,11 +279,13 @@ function Frame.Create()
     tooltip(b.swap, swapTip)
     tooltip(b.use, function()
         GameTooltip:SetInventoryItem("player", 16)
-        GameTooltip:AddLine("Macro: /click MCPPalUse", 0.6, 0.64, 0.7)
+        GameTooltip:AddLine("Click: use it and start the 30 s countdown (in combat too)", 1, 1, 1)
+        GameTooltip:AddLine("Macro: " .. ns.Logic.clickMacro("MCPPalUse"), 0.6, 0.64, 0.7)
+        GameTooltip:AddLine("A /use macro instead? End it with /mcppal start", 0.6, 0.64, 0.7)
     end)
     tooltip(b.battery, function()
         GameTooltip:SetItemByID(BATTERY)
-        GameTooltip:AddLine("Macro: /click MCPPalBattery", 0.6, 0.64, 0.7)
+        GameTooltip:AddLine("Macro: " .. ns.Logic.clickMacro("MCPPalBattery"), 0.6, 0.64, 0.7)
     end)
     Frame.parts = P
     return P
@@ -348,6 +351,8 @@ function Frame.Refresh()
     setBorder(P.swapBorder, swapGlow and P.swap:IsShown(), db.animate)
     setBorder(P.batteryBorder, ns.Logic.batteryGlow(st.charges, n) and P.battery:IsShown(), db.animate)
     updateAlert(borderState, n)
+    -- sounds and the alert text listen to the same state (Sound.lua; absent in specs that don't load it)
+    if ns.Sound then ns.Sound.Refresh(borderState, st.alertTestUntil ~= nil and st.alertTestUntil > GetTime()) end
 
     local running = left > 0 or cdLeft > 0
     if running and not ticker then
@@ -430,6 +435,7 @@ end
 function Frame.ApplyLayout()
     if P and ns.db then ns.RunOutOfCombat("layout", applyLayout) end
     alertLayout() -- the alert icons are plain frames: fine to move in combat
+    if ns.Sound then ns.Sound.Layout() end -- the alert text too
     Frame.Refresh() -- shows or hides the alerts' placement previews with the lock
 end
 
@@ -441,5 +447,6 @@ function Frame.ResetPosition()
     ns.db.point = { unpack(ns.DEFAULTS.point) }
     ns.db.alertPoint = { unpack(ns.DEFAULTS.alertPoint) } -- the alert icons reset too
     ns.db.batteryAlertPoint = { unpack(ns.DEFAULTS.batteryAlertPoint) }
+    ns.db.textPoint = { unpack(ns.DEFAULTS.textPoint) }
     Frame.ApplyLayout()
 end

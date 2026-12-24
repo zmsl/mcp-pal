@@ -2,7 +2,7 @@ dofile("tests/wow_stub.lua")
 local ns = {}
 loadfile("src/MCPPal/Core.lua")("MCPPal", ns)
 local hub = StubGame.frames[#StubGame.frames]
-for _, f in ipairs({ "Logic", "Items", "Icons", "Buttons", "Frame", "Settings", "Minimap" }) do
+for _, f in ipairs({ "Logic", "Items", "Icons", "Buttons", "Frame", "Sound", "Settings", "Minimap" }) do
     loadfile("src/MCPPal/" .. f .. ".lua")("MCPPal", ns)
 end
 
@@ -200,6 +200,51 @@ describe("panel", function()
             end
         end
         assert.equal(0, hints)
+    end)
+    it("the sound rows pick and play a sound; the text and sound boxes store their options", function()
+        StubGame.sounds = {}
+        local rows = ns.Settings.soundRows
+        assert.same({ 3, 3 }, { #rows[1], #rows[2] })
+        rows[2][1].scripts.OnClick() -- Siren
+        assert.equal("siren", ns.db.soundChoice)
+        assert.is_true(rows[2][1].sel and not rows[1][1].sel)
+        assert.equal("Interface\\AddOns\\MCPPal\\Media\\sounds\\siren.ogg", StubGame.sounds[1][2])
+        for _, k in ipairs({ "swapText", "textCountdown", "sound", "warnSound" }) do
+            ns.Settings[k].checked = false
+            ns.Settings[k].scripts.OnClick(ns.Settings[k])
+            assert.is_false(ns.db[k])
+        end
+        ns.Settings.textSize.scripts.OnValueChanged(ns.Settings.textSize, 200)
+        assert.equal(2, ns.db.textScale)
+    end)
+    it("the panel opens with the note on how the countdown starts in combat", function()
+        local note = ns.Settings.note.text
+        assert.truthy(note:find("/click MCPPalUse LeftButton 0", 1, true) and note:find("/mcppal start", 1, true))
+    end)
+    it("the macros can be selected to copy, and an edit puts them back", function()
+        local box = ns.Settings.codes.oneKey.edit
+        assert.equal("#showtooltip Manual Crowd Pummeler\n/equip Manual Crowd Pummeler\n/use Manual Crowd Pummeler"
+            .. "\n/mcppal start", box.text)
+        box.scripts.OnEditFocusGained(box)
+        assert.same({}, box.highlight) -- all selected
+        box.text = "/cast Moonfire"
+        box.scripts.OnTextChanged(box, true)
+        assert.equal("/click MCPPalUse LeftButton 0", ns.Settings.codes.use.edit.text)
+        assert.truthy(box.text:find("/equip Manual Crowd Pummeler", 1, true))
+        assert.equal("/mcppal start", ns.Settings.codes.start.edit.text)
+    end)
+    it("/mcppal start counts a use, not the panel; /mcppal testsound plays the chime", function()
+        local real, n = ns.Sound.Start, 0
+        ns.Sound.Start = function() n = n + 1 end
+        StubGame.openedCategory = nil
+        SlashCmdList.MCPPAL("start")
+        ns.Sound.Start = real
+        assert.equal(1, n)
+        assert.is_nil(StubGame.openedCategory)
+        StubGame.sounds = {}
+        SlashCmdList.MCPPAL("testsound")
+        assert.equal(SOUNDKIT.READY_CHECK, StubGame.sounds[1][2])
+        assert.is_nil(StubGame.openedCategory)
     end)
     it("/mcppal testwarn runs the alert test, not the panel", function()
         local real, n = ns.Frame.TestAlert, 0

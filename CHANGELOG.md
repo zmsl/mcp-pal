@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+- **Sounds** (Options → Alerts): a chime 3 seconds before the Haste ends, and a swap sound when it ends, the moment
+  the swap-back alert comes on. Pick the swap sound: Klaxon, Air horn, Beeps, Siren, Sonar or Raid horn (click one to
+  hear it). They play on the Master channel, follow Show in, and stay quiet for an empty Pummeler you haven't used
+  or one you swapped off before the end.
+  `/mcppal testsound` plays both; Test alerts plays the swap sound.
+- **Alert text** (Options → Alerts): a big movable line counting the Haste down from "MCP 30", then "SWAP WEAPON"
+  until you swap. Turn the text or its countdown off, and size it. Unlock the frame to drag it; Reset position
+  puts it back.
+- **The Use button counts in combat** even when the game hides your main hand: it takes the Pummeler as equipped,
+  and its cooldown tells a real use (3 min) from the press that only equipped it (30 s lockout). A moment after a
+  counted use it checks again, and takes the countdown back if the Pummeler never went on its cooldown.
+- **`/mcppal start`** for your own Pummeler macro: put it last, after `/use`. Same rules as the Use button. The
+  options show it in a one-key equip-and-use example.
+- **How the countdown starts** is now said where you'll see it: a note at the top of the options, a line under
+  the Use macro, and the Use button's tooltip. In combat only the Use button, `/click MCPPalUse` or a macro ending in
+  `/mcppal start` start it.
+- **Fixed: `/click` macros did nothing from a keybind when you cast on key down** (the game's default). The buttons
+  act on the release, and a bare `/click` arrives as a press then. The macros MCP Pal shows now end in
+  `LeftButton 0`, which makes it a release; and a bare `/click` no longer moves the Swap toggle or counts a use
+  without the button acting. The One key macro (equip, then use, then `/mcppal start`) is in the options.
+- **Copy the macros:** click one in the options to select it, then Ctrl+C. They can't be edited there.
+- **Fixed:** grey help text in the options ran past the right edge; it now wraps inside the panel. Long weapon
+  names stop short of the × button, which stays on the panel's right edge.
+
 ## v1.1.0
 
 ## New in 1.1.0

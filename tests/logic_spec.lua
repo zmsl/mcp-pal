@@ -221,3 +221,49 @@ describe("showHere", function()
     end)
 end)
 
+
+describe("warnDue", function()
+    local W = ns.Logic.warnDue
+    it("once per use, in the last seconds of the haste", function()
+        assert.is_false(W(10, 3, 100, nil)) -- too early
+        assert.is_true(W(3, 3, 100, nil))
+        assert.is_true(W(0.4, 3, 100, nil))
+        assert.is_false(W(2, 3, 100, 100)) -- already played for this use
+        assert.is_true(W(2, 3, 140, 100)) -- a new use
+    end)
+    it("never without a use or after the haste", function()
+        assert.is_false(W(2, 3, nil, nil))
+        assert.is_false(W(0, 3, 100, nil))
+    end)
+end)
+
+describe("swapSoundDue", function()
+    local D = ns.Logic.swapSoundDue
+    it("on the edge where swap back turns on after a use", function()
+        assert.is_true(D(false, true, true))
+        assert.is_false(D(true, true, true)) -- already on: no repeat
+        assert.is_false(D(false, false, true))
+    end)
+    it("quiet for an empty Pummeler never used since equipping", function()
+        assert.is_false(D(false, true, false))
+    end)
+end)
+
+describe("alertText", function()
+    local A = ns.Logic.alertText
+    it("SWAP WEAPON on swap back, else the countdown of a running use", function()
+        assert.equal("SWAP WEAPON", A(true, true, { onSwapIn = true, usedSinceEquip = true, left = 0 }))
+        assert.equal("MCP  27", A(false, true, { onSwapIn = true, usedSinceEquip = true, left = 26.2 }))
+    end)
+    it("nothing with the countdown off, off the Pummeler, or before a use", function()
+        assert.is_nil(A(false, false, { onSwapIn = true, usedSinceEquip = true, left = 20 }))
+        assert.is_nil(A(false, true, { onSwapIn = false, usedSinceEquip = true, left = 20 }))
+        assert.is_nil(A(false, true, { onSwapIn = true, usedSinceEquip = false, left = 0 }))
+    end)
+end)
+
+describe("clickMacro", function()
+    it("makes the click a release, so a keybind works when you cast on key down", function()
+        assert.equal("/click MCPPalUse LeftButton 0", ns.Logic.clickMacro("MCPPalUse"))
+    end)
+end)

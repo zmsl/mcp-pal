@@ -196,3 +196,18 @@ for _, n in ipairs({ "SetNumeric", "SetAutoFocus", "SetMinMaxValues", "SetValueS
     Frame[n] = function() end
 end
 function wipe(t) for k in pairs(t) do t[k] = nil end return t end
+function Frame:SetWordWrap(v) self.wrap = v end
+function Frame:SetMultiLine(v) self.multiLine = v end
+function Frame:SetFontObject(f) self.fontObject = f end
+function Frame:SetCursorPosition(n) self.cursor = n end
+function Frame:HighlightText(a, b) self.highlight = { a, b } end
+
+-- CVars: specs set StubGame.cvars[name] = true/false
+StubGame.cvars = {}
+function GetCVarBool(name) return StubGame.cvars[name] and true or false end
+
+-- Sounds: every play is recorded in StubGame.sounds as { kind, what, channel }.
+StubGame.sounds = {}
+SOUNDKIT = { RAID_WARNING = 8959, READY_CHECK = 8960 }
+function PlaySound(kit, channel) StubGame.sounds[#StubGame.sounds + 1] = { "kit", kit, channel } end
+function PlaySoundFile(file, channel) StubGame.sounds[#StubGame.sounds + 1] = { "file", file, channel } end
